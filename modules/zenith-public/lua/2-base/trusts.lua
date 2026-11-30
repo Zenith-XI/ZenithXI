@@ -6,6 +6,10 @@
 --
 -- [ZENITH MOD] Also removes the LFP restriction to allow trusts while
 -- seeking a party, and allows setting LFP while trusts are deployed.
+--
+-- The client's Trust spell timer only shows the spell's own recast, never
+-- this cooldown, so both a summon and a refused call print when the
+-- player can call again (beta ticket #78).
 -- -----------------------------------
 
 require('modules/module_utils')
@@ -23,7 +27,7 @@ local function hasAdditionalTrustUnlock(player)
     return player:getCharVar(trustLimitVar) >= 1
 end
 
--- Gets the cooldown time remaining for the next available trust.
+-- Gets the seconds until the player can call another trust, or 0 when a call is available now.
 -- Players without LB1 only use Cooldown1, so Cooldown1 alone blocks casting.
 -- Players with LB1 use both slots; cast is blocked only when both are active.
 local function getNextAvailableTrustTime(caster)
@@ -43,17 +47,17 @@ local function getNextAvailableTrustTime(caster)
         cooldown = t1Cooldown - now
     end
 
-    if cooldown <= 0 then
-        return nil
-    end
+    return math.max(cooldown, 0)
+end
 
-    local mins = math.floor(cooldown / 60)
-    local secs = cooldown % 60
+-- Formats seconds as m:ss. Seconds always show two digits, so 1:09 instead of 1:9.
+local function formatCooldown(seconds)
+    return string.format('%d:%02d', math.floor(seconds / 60), seconds % 60)
+end
 
-    -- always show seconds as two digits to avoid 1:9 and instead display 1:09
-    local secsStr = string.format('%02d', secs)
-
-    return fmt('{}:{} remaining until you can summon another trust.', mins, secsStr)
+-- One wording for the summon notice and the refusal. Keep it under 120 characters: the client cuts longer chat lines.
+local function cooldownMessage(seconds)
+    return fmt('ZenithXI Trust cooldown: you can call another Trust in {}. The spell timer does not show this.', formatCooldown(seconds))
 end
 
 -- [ZENITH MOD] Temporarily disable LFP during trust casting, then re-enable
@@ -62,9 +66,9 @@ local lfpRestoreDelay = 10 -- seconds
 
 m:addOverride('xi.trust.canCast', function(caster, spell, notAllowedTrustIds)
     -- Check if both trust cooldowns are active
-    local cooldownMsg = getNextAvailableTrustTime(caster)
-    if cooldownMsg then
-        caster:printToPlayer(cooldownMsg, xi.msg.channel.SYSTEM_3)
+    local cooldown = getNextAvailableTrustTime(caster)
+    if cooldown > 0 then
+        caster:printToPlayer(cooldownMessage(cooldown), xi.msg.channel.SYSTEM_3)
         return xi.msg.basic.TRUST_NO_CAST_TRUST
     end
 
@@ -130,6 +134,15 @@ m:addOverride('xi.trust.spawn', function(caster, spell)
         caster:setCharVar(trust1CooldownVar, trustCdTimeStamp, trustCdTimeStamp)
     elseif hasAdditionalTrustUnlock(caster) then
         caster:setCharVar(trust2CooldownVar, trustCdTimeStamp, trustCdTimeStamp)
+    end
+
+    -- Tell the player when they can call again. With LB1 the other slot may still be free,
+    -- otherwise this is the earliest slot to come off cooldown.
+    local cooldown = getNextAvailableTrustTime(caster)
+    if cooldown > 0 then
+        caster:printToPlayer(cooldownMessage(cooldown), xi.msg.channel.SYSTEM_3)
+    else
+        caster:printToPlayer(fmt('ZenithXI Trust cooldown: {} started. You have one more Trust call ready.', formatCooldown(trustCooldownTime)), xi.msg.channel.SYSTEM_3)
     end
 end)
 
