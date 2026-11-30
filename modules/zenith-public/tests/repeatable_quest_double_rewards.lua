@@ -6,6 +6,9 @@
 -- npcUtil.completeQuest and InteractionGlobal.onEventFinish, and adds the bonus from the
 -- xi.player.onPlayerAddGil hook that 108-addGil-module-hook.patch puts into player:addGil. LSB
 -- pays the reward once. Rewards scale with GIL_RATE, so expected amounts read it.
+--
+-- The bonus lines (printToPlayer) state the normal reward, the total and the 00:00 JST reset,
+-- because they can print before the quest's own "Obtained X gil." line (beta ticket #33).
 
 describe('Zenith repeatable quest double gil', function()
     ---@type CClientEntityPair
@@ -13,6 +16,42 @@ describe('Zenith repeatable quest double gil', function()
 
     local function gil(amount)
         return amount * xi.settings.main.GIL_RATE
+    end
+
+    -- Every text the server printed to the player through printSpy (args are self, text, channel)
+    local function printedLines(printSpy)
+        local lines = {}
+        for _, call in ipairs(printSpy.calls) do
+            for _, arg in ipairs(call.args) do
+                if type(arg) == 'string' then
+                    table.insert(lines, arg)
+                end
+            end
+        end
+
+        return lines
+    end
+
+    local function hasLineWith(lines, text)
+        for _, line in ipairs(lines) do
+            if string.find(line, text, 1, true) then
+                return true
+            end
+        end
+
+        return false
+    end
+
+    local function assertPrinted(lines, text)
+        assert(hasLineWith(lines, text), string.format('no line says "%s"; the player was told: %s', text, table.concat(lines, ' | ')))
+    end
+
+    -- The client cuts chat lines longer than 120 characters
+    local function assertFitsChat(lines)
+        assert(#lines > 0, 'precondition: the module printed something')
+        for _, line in ipairs(lines) do
+            assert(#line <= 120, string.format('%d characters is over the 120 character chat limit: %s', #line, line))
+        end
     end
 
     describe('in Bastok', function()
@@ -156,6 +195,58 @@ describe('Zenith repeatable quest double gil', function()
 
             assert(not player:hasItem(xi.item.BASTORE_SARDINE_1), 'precondition: the sardine was taken')
             assert(player:getGil() == gil(140), string.format('expected %d gil (70 doubled), got %d', gil(140), player:getGil()))
+        end)
+    end)
+
+    -- Ticket #33: Parvipon's event 89 completes The Merchant's Bidding, then pays 120 gil with
+    -- giveCurrency, so the bonus line prints before "Obtained 120 gil." The old line, "Bonus Gil
+    -- Awarded: 120 (2/3 bonuses remaining for this quest)", read as if no bonus was paid.
+    describe('in Southern San d\'Oria', function()
+        local capVar = string.format('DailyGilBonus_%d_%d', xi.questLog.SANDORIA, xi.quest.id.sandoria.THE_MERCHANTS_BIDDING)
+
+        before_each(function()
+            player = xi.test.world:spawnPlayer()
+            player:gotoZone(xi.zone.SOUTHERN_SAN_DORIA)
+            player.events:expectNotInEvent()
+            player:setGil(0)
+
+            player:addQuest(xi.questLog.SANDORIA, xi.quest.id.sandoria.THE_MERCHANTS_BIDDING)
+            player:addItem(xi.item.RABBIT_HIDE, 3)
+            assert(player:hasItem(xi.item.RABBIT_HIDE), 'precondition: Rabbit Hides in inventory')
+        end)
+
+        local function tradeHides()
+            player.actions:tradeNpc('Parvipon', { { itemId = xi.item.RABBIT_HIDE, quantity = 3 } }, { eventId = 89 })
+            assert(not player:hasItem(xi.item.RABBIT_HIDE), 'precondition: the Rabbit Hides were taken')
+        end
+
+        it('tells the player the bonus, the total and the 00:00 JST reset', function()
+            local printSpy = spy('CBaseEntity.printToPlayer')
+
+            tradeHides()
+
+            assert(player:getGil() == gil(240), string.format('expected %d gil (120 doubled), got %d', gil(240), player:getGil()))
+
+            local lines = printedLines(printSpy)
+            assertPrinted(lines, string.format('+%d gil on top of the %d gil reward', gil(120), gil(120)))
+            assertPrinted(lines, string.format('%d gil in total', gil(240)))
+            assertPrinted(lines, '2 of 3 bonuses left')
+            assertPrinted(lines, '00:00 JST')
+            assertFitsChat(lines)
+        end)
+
+        it('names the normal reward and the 00:00 JST reset once the daily bonuses are used', function()
+            player:setCharVar(capVar, 3, JstMidnight())
+            local printSpy = spy('CBaseEntity.printToPlayer')
+
+            tradeHides()
+
+            assert(player:getGil() == gil(120), string.format('expected the normal %d gil after the cap, got %d', gil(120), player:getGil()))
+
+            local lines = printedLines(printSpy)
+            assertPrinted(lines, string.format('the normal %d gil', gil(120)))
+            assertPrinted(lines, '00:00 JST')
+            assertFitsChat(lines)
         end)
     end)
 end)

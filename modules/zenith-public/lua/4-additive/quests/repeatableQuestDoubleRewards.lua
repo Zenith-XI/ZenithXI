@@ -224,6 +224,9 @@ end
 
 -----------------------------------
 -- Helper: Apply bonus and show message
+-- These lines can print before the quest's own "Obtained X gil." line, so they name the
+-- normal reward and the total instead of relying on message order. Keep every line under
+-- 120 characters: the client cuts longer chat lines.
 -----------------------------------
 local function applyBonusAndMessage(player, areaId, questId, originalAmount)
     local dailyCount = getDailyCount(player, areaId, questId)
@@ -238,8 +241,16 @@ local function applyBonusAndMessage(player, areaId, questId, originalAmount)
 
         player:printToPlayer(
             string.format(
-                'Bonus Gil Awarded: %d (%d/%d bonuses remaining for this quest)',
+                'Repeatable quest bonus: +%d gil on top of the %d gil reward, %d gil in total!',
                 bonusGil,
+                originalAmount,
+                originalAmount + bonusGil
+            ),
+            xi.msg.channel.SYSTEM_3
+        )
+        player:printToPlayer(
+            string.format(
+                '%d of %d bonuses left for this quest today. They reset at 00:00 JST (15:00 UTC).',
                 remaining,
                 maxDailyBonuses
             ),
@@ -247,9 +258,14 @@ local function applyBonusAndMessage(player, areaId, questId, originalAmount)
         )
     else
         player:printToPlayer(
-            'Daily bonus limit reached for this quest. Normal reward given.',
+            string.format(
+                'All %d bonuses for this quest are used up today, so you get the normal %d gil.',
+                maxDailyBonuses,
+                originalAmount
+            ),
             xi.msg.channel.SYSTEM_3
         )
+        player:printToPlayer('Bonuses reset at 00:00 JST (15:00 UTC).', xi.msg.channel.SYSTEM_3)
     end
 end
 
