@@ -9,6 +9,11 @@
 --
 -- The bonus lines (printToPlayer) state the normal reward, the total and the 00:00 JST reset,
 -- because they can print before the quest's own "Obtained X gil." line (beta ticket #33).
+--
+-- The quest context is a pair of localVars that the next player:addGil consumes. A context that
+-- no gil consumed (a completion that pays an item, or pays before quest:complete()) must not stay
+-- behind, or it doubles the next unrelated payment and uses up that quest's daily bonus. Quests
+-- that pay after quest:complete() inside their reward event must still double.
 
 describe('Zenith repeatable quest double gil', function()
     ---@type CClientEntityPair
@@ -98,6 +103,18 @@ describe('Zenith repeatable quest double gil', function()
             npcUtil.completeQuest(raw, xi.questLog.BASTOK, xi.quest.id.bastok.THE_DARKSMITH, { gil = 100 })
 
             assert(player:getGil() == gil(100), string.format('expected %d gil, got %d', gil(100), player:getGil()))
+        end)
+
+        it('does not let a whitelisted completion that paid no gil double the next reward', function()
+            local raw      = GetPlayerByID(player:getID())
+            local bonusVar = string.format('DailyGilBonus_%d_%d', xi.questLog.BASTOK, xi.quest.id.bastok.BREAKING_STONES)
+
+            -- Breaking Stones is whitelisted; this completion's reward has no gil
+            npcUtil.completeQuest(raw, xi.questLog.BASTOK, xi.quest.id.bastok.BREAKING_STONES, {})
+            npcUtil.completeQuest(raw, xi.questLog.BASTOK, xi.quest.id.bastok.THE_DARKSMITH, { gil = 100 })
+
+            assert(player:getGil() == gil(100), string.format('expected %d gil for The Darksmith, got %d (doubled by the Breaking Stones context)', gil(100), player:getGil()))
+            assert(player:getCharVar(bonusVar) == 0, string.format('Breaking Stones used %d daily bonus(es) on another quest\'s gil', player:getCharVar(bonusVar)))
         end)
 
         describe('daily cap', function()
@@ -247,6 +264,109 @@ describe('Zenith repeatable quest double gil', function()
             assertPrinted(lines, string.format('the normal %d gil', gil(120)))
             assertPrinted(lines, '00:00 JST')
             assertFitsChat(lines)
+        end)
+    end)
+
+    describe('in Windurst Waters', function()
+        before_each(function()
+            player = xi.test.world:spawnPlayer()
+            player:gotoZone(xi.zone.WINDURST_WATERS)
+            player.events:expectNotInEvent()
+            player:setGil(0)
+        end)
+
+        -- Moreno-Toeno's event 440 pays 250 gil with a bare addGil (no GIL_RATE) and only then
+        -- calls quest:complete(), whose reward has no gil. That completion used to leave the
+        -- Teacher's Pet context behind for the next payment.
+        it('does not double the next reward after Teacher\'s Pet pays before completing', function()
+            local raw      = GetPlayerByID(player:getID())
+            local bonusVar = string.format('DailyGilBonus_%d_%d', xi.questLog.WINDURST, xi.quest.id.windurst.TEACHERS_PET)
+
+            player:addQuest(xi.questLog.WINDURST, xi.quest.id.windurst.TEACHERS_PET)
+            player:addItem(xi.item.BIRD_FEATHER)
+            player:addItem(xi.item.TWO_LEAF_MANDRAGORA_BUD)
+
+            player.actions:tradeNpc('Moreno-Toeno', { xi.item.BIRD_FEATHER, xi.item.TWO_LEAF_MANDRAGORA_BUD }, { eventId = 440 })
+
+            assert(player:hasCompletedQuest(xi.questLog.WINDURST, xi.quest.id.windurst.TEACHERS_PET), 'precondition: Teacher\'s Pet completed')
+            assert(player:getGil() == 500, string.format('precondition: expected 500 gil (250 doubled), got %d', player:getGil()))
+
+            npcUtil.completeQuest(raw, xi.questLog.WINDURST, xi.quest.id.windurst.HAT_IN_HAND, { gil = 100 })
+
+            assert(player:getGil() == 500 + gil(100), string.format('expected %d gil after Hat in Hand\'s plain %d, got %d (doubled by the Teacher\'s Pet context)', 500 + gil(100), gil(100), player:getGil()))
+            assert(player:getCharVar(bonusVar) == 1, string.format('expected Teacher\'s Pet to use 1 daily bonus, it used %d', player:getCharVar(bonusVar)))
+        end)
+    end)
+
+    describe('in Windurst Woods', function()
+        before_each(function()
+            player = xi.test.world:spawnPlayer()
+            player:gotoZone(xi.zone.WINDURST_WOODS)
+
+            -- Zoning into Windurst Woods plays the Rumors from the West (SoA) opener, event 839, first
+            player.events:finish(839)
+            player:setGil(0)
+        end)
+
+        -- Guard for the context fix: Nanaa Mihgo's repeat event 494 calls quest:complete() (no gil in
+        -- the reward) and then pays 200 gil with a bare addGil. It used to double only through the
+        -- context that completion left behind, so event 494 is now in the reward event mapping.
+        -- Passes on the old module too; fails on a context fix that does not map event 494.
+        it('still doubles the Mihgo\'s Amigo repeat reward from Nanaa Mihgo', function()
+            local bonusVar = string.format('DailyGilBonus_%d_%d', xi.questLog.WINDURST, xi.quest.id.windurst.MIHGOS_AMIGO)
+
+            player:addQuest(xi.questLog.WINDURST, xi.quest.id.windurst.MIHGOS_AMIGO)
+            player:completeQuest(xi.questLog.WINDURST, xi.quest.id.windurst.MIHGOS_AMIGO)
+            player:addItem(xi.item.YAGUDO_BEAD_NECKLACE, 4)
+            assert(player:hasCompletedQuest(xi.questLog.WINDURST, xi.quest.id.windurst.MIHGOS_AMIGO), 'precondition: Mihgo\'s Amigo already completed')
+
+            -- Windurst Woods has three Nanaa_Mihgo NPCs; two of them are cutscene-only and hidden
+            local nanaaMihgo = nil
+            for _, npc in ipairs(player:getZone():queryEntitiesByName('Nanaa_Mihgo')) do
+                if npc:getStatus() == xi.status.NORMAL then
+                    nanaaMihgo = npc
+                end
+            end
+
+            assert(nanaaMihgo ~= nil, 'precondition: a visible Nanaa Mihgo in Windurst Woods')
+
+            player.actions:tradeNpc(nanaaMihgo, { { itemId = xi.item.YAGUDO_BEAD_NECKLACE, quantity = 4 } }, { eventId = 494 })
+
+            assert(not player:hasItem(xi.item.YAGUDO_BEAD_NECKLACE), 'precondition: the necklaces were taken')
+            assert(player:getGil() == 400, string.format('expected 400 gil (200 doubled), got %d', player:getGil()))
+            assert(player:getCharVar(bonusVar) == 1, string.format('expected 1 daily bonus used, got %d', player:getCharVar(bonusVar)))
+        end)
+    end)
+
+    describe('in Rabao', function()
+        before_each(function()
+            player = xi.test.world:spawnPlayer()
+            player:gotoZone(xi.zone.RABAO)
+            player.events:expectNotInEvent()
+            player:setGil(0)
+        end)
+
+        -- Edigey's event 4 is in the reward event mapping, so its finish sets the Don't Forget the
+        -- Antidote context. The first completion pays a Dotanuki and no gil, which used to leave
+        -- that context behind after the event.
+        it('does not double the next reward after an event that paid no gil', function()
+            local raw      = GetPlayerByID(player:getID())
+            local bonusVar = string.format('DailyGilBonus_%d_%d', xi.questLog.OUTLANDS, xi.quest.id.outlands.DONT_FORGET_THE_ANTIDOTE)
+
+            player:addQuest(xi.questLog.OUTLANDS, xi.quest.id.outlands.DONT_FORGET_THE_ANTIDOTE)
+            player:setCharVar('DontForgetAntidoteVar', 1)
+            player:addItem(xi.item.VIAL_OF_DESERT_VENOM)
+
+            player.actions:tradeNpc('Edigey', { xi.item.VIAL_OF_DESERT_VENOM }, { eventId = 4 })
+
+            assert(player:hasCompletedQuest(xi.questLog.OUTLANDS, xi.quest.id.outlands.DONT_FORGET_THE_ANTIDOTE), 'precondition: Don\'t Forget the Antidote completed')
+            assert(player:hasItem(xi.item.DOTANUKI), 'precondition: Dotanuki received')
+            assert(player:getGil() == 0, string.format('precondition: the first completion pays no gil, got %d', player:getGil()))
+
+            npcUtil.completeQuest(raw, xi.questLog.OUTLANDS, xi.quest.id.outlands.MAMA_MIA, { gil = 100 })
+
+            assert(player:getGil() == gil(100), string.format('expected %d gil for Mama Mia, got %d (doubled by the Don\'t Forget the Antidote context)', gil(100), player:getGil()))
+            assert(player:getCharVar(bonusVar) == 0, string.format('Don\'t Forget the Antidote used %d daily bonus(es) on another quest\'s gil', player:getCharVar(bonusVar)))
         end)
     end)
 end)

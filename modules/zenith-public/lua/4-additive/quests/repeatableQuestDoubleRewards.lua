@@ -223,6 +223,19 @@ local function getAndClearQuestContext(player)
 end
 
 -----------------------------------
+-- Helpers: Read and write the stored (+1) context as is, so an override can save it and put it
+-- back. Writing 0, 0 clears it.
+-----------------------------------
+local function getStoredQuestContext(player)
+    return player:getLocalVar(questContextAreaVar), player:getLocalVar(questContextQuestVar)
+end
+
+local function setStoredQuestContext(player, storedAreaId, storedQuestId)
+    player:setLocalVar(questContextAreaVar, storedAreaId)
+    player:setLocalVar(questContextQuestVar, storedQuestId)
+end
+
+-----------------------------------
 -- Helper: Apply bonus and show message
 -- These lines can print before the quest's own "Obtained X gil." line, so they name the
 -- normal reward and the total instead of relying on message order. Keep every line under
@@ -358,6 +371,7 @@ local rewardEventMapping =
     {
         [239] = { areaId = xi.questLog.WINDURST, questId = xi.quest.id.windurst.IN_A_STEW },
         [88]  = { areaId = xi.questLog.WINDURST, questId = xi.quest.id.windurst.MIHGOS_AMIGO },
+        [494] = { areaId = xi.questLog.WINDURST, questId = xi.quest.id.windurst.MIHGOS_AMIGO }, -- Repeat: pays after quest:complete()
         [325] = { areaId = xi.questLog.WINDURST, questId = xi.quest.id.windurst.CAN_CARDIANS_CRY },
         [335] = { areaId = xi.questLog.WINDURST, questId = xi.quest.id.windurst.CREEPY_CRAWLIES },
         [479] = { areaId = xi.questLog.WINDURST, questId = xi.quest.id.windurst.PAYING_LIP_SERVICE },
@@ -467,16 +481,30 @@ end
 -----------------------------------
 -- Override npcUtil.completeQuest to set quest context
 -- This handles FIRST completions where quest:complete() is called
+-- If the completion paid no gil, the context it set is replaced by whatever was set before
+-- (usually the reward event's own context, for quests that pay after quest:complete()), so it
+-- cannot double a later, unrelated payment.
 -----------------------------------
 m:addOverride('npcUtil.completeQuest', function(player, area, quest, params)
     local logId = getLogId(area)
-    if logId and isRepeatableQuest(logId, quest) then
-        -- Set context so onPlayerAddGil hook knows which quest is completing
-        setQuestContext(player, logId, quest)
+    if not logId or not isRepeatableQuest(logId, quest) then
+        return super(player, area, quest, params)
     end
 
-    -- Call the original function
-    return super(player, area, quest, params)
+    local savedAreaId, savedQuestId = getStoredQuestContext(player)
+
+    -- Set context so onPlayerAddGil hook knows which quest is completing
+    setQuestContext(player, logId, quest)
+
+    local result = super(player, area, quest, params)
+
+    -- The hook clears the context when gil is paid; if it is still set, no gil was paid
+    local _, storedQuestId = getStoredQuestContext(player)
+    if storedQuestId > 0 then
+        setStoredQuestContext(player, savedAreaId, savedQuestId)
+    end
+
+    return result
 end)
 
 -----------------------------------
@@ -500,7 +528,13 @@ m:addOverride('InteractionGlobal.onEventFinish', function(player, csid, option, 
     end
 
     -- Call original function
-    return super(player, csid, option, npc, fallbackFn)
+    local result = super(player, csid, option, npc, fallbackFn)
+
+    -- A context still set here was never paid out (e.g. a first completion that gives an item,
+    -- not gil). Clear it so it cannot double a later, unrelated payment.
+    setStoredQuestContext(player, 0, 0)
+
+    return result
 end)
 
 return m
