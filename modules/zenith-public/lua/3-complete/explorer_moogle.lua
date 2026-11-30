@@ -1,23 +1,24 @@
 -- -----------------------------------
 -- Explorer Moogle Module
 --
--- This module overrides the conditions to use explorer moogle teleports.
+-- This module overrides the conditions to use explorer moogle teleports:
+-- players also need rank 5 in at least one nation.
 -- -----------------------------------
 
 require('modules/module_utils')
 
-local m = Module:new('explorer_moogle')
+local m = Module:new('c_explorer_moogle')
 
 local canNotTeleport = function(player)
-    -- Check if player is at least rank 3 in any nation
-    local noRank3Nation =
-            player:getRank(xi.nation.BASTOK) < 3 and
-            player:getRank(xi.nation.SANDORIA) < 3 and
-            player:getRank(xi.nation.WINDURST) < 3
+    -- Check if player is at least rank 5 in any nation
+    local noRank5Nation =
+            player:getRank(xi.nation.BASTOK) < 5 and
+            player:getRank(xi.nation.SANDORIA) < 5 and
+            player:getRank(xi.nation.WINDURST) < 5
 
-    -- Returns true if player is not rank 3 in any nation and meets the minimum level requirement
+    -- Returns true if player is not rank 5 in any nation and meets the minimum level requirement
     -- The handling of not meeting the level requirement is done in the original explorerMoogleOnTrigger
-    return noRank3Nation and player:getMainLvl() >= xi.settings.main.EXPLORER_MOOGLE_LV
+    return noRank5Nation and player:getMainLvl() >= xi.settings.main.EXPLORER_MOOGLE_LV
 end
 
 -- Override the teleport conditions for explorer moogle
