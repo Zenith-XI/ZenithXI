@@ -14,6 +14,7 @@ UPDATE `abilities` SET `level` = 71, `content_tag`= 'TOAU' WHERE `name` = 'restr
 UPDATE `abilities` SET `level` = 75 WHERE `name` = 'blood_rage'; -- Abyssea
 
 -- MNK
+UPDATE `abilities` SET `recastTime` = 15 WHERE `name` = 'boost'; -- Boost recast has been changed but the ability is currently unchanged upstream from Era.
 -- (Lvl 65) Footwork - WOTG - Modern implementation but reduced power
 UPDATE `abilities` SET `level` = 71, `recastTime`= 90, `content_tag`= 'TOAU' WHERE `name` = 'perfect_counter'; -- Recast changed from 60 to 90
 -- UPDATE `abilities` SET `level` = 75 WHERE `name` = 'impetus'; -- Abyssea
