@@ -1,0 +1,52 @@
+Hide readies/casting targets only for hostile entities (beta ticket #44).
+
+With map.HIDE_READIES_TARGET on, every non-PC caster sent its own id as the
+target of its "starts casting" and "readies" lines, so a Trust curing the
+player showed itself as the target. The setting is meant to stop players
+reading monster targets, so it now applies only when the caster's allegiance
+is Mob. Trusts, player pets and charmed mobs (Player allegiance) send their
+real target; mobs, NPCs and mob-owned pets still hide theirs. Covers
+CMagicState, CMobSkillState (mob and Trust TP moves) and CPetSkillState.
+---
+diff --git a/src/map/ai/states/magic_state.cpp b/src/map/ai/states/magic_state.cpp
+index 068c746dfe..e81362a35a 100644
+--- a/src/map/ai/states/magic_state.cpp
++++ b/src/map/ai/states/magic_state.cpp
+@@ -106,7 +106,8 @@ auto CMagicState::init() -> StateErrorOr<void>
+ 
+     auto targetID = PTarget->id;
+ 
+-    if (dynamic_cast<const CCharEntity*>(m_PEntity) == nullptr && settings::get<bool>("map.HIDE_READIES_TARGET"))
++    // Only hostile casters hide their target; Trusts and pets show the real one
++    if (dynamic_cast<const CCharEntity*>(m_PEntity) == nullptr && m_PEntity->allegiance == xi::Allegiance::Mob && settings::get<bool>("map.HIDE_READIES_TARGET"))
+     {
+         targetID = m_PEntity->id;
+     }
+diff --git a/src/map/ai/states/mobskill_state.cpp b/src/map/ai/states/mobskill_state.cpp
+index 20c3cc9823..8176c152ed 100644
+--- a/src/map/ai/states/mobskill_state.cpp
++++ b/src/map/ai/states/mobskill_state.cpp
+@@ -102,7 +102,8 @@ auto CMobSkillState::init() -> StateErrorOr<void>
+ 
+         auto targetID = PActionTarget ? PActionTarget->id : m_PEntity->id;
+ 
+-        if (dynamic_cast<const CCharEntity*>(m_PEntity) == nullptr && settings::get<bool>("map.HIDE_READIES_TARGET"))
++        // Only hostile users hide their target; Trusts and pets show the real one
++        if (dynamic_cast<const CCharEntity*>(m_PEntity) == nullptr && m_PEntity->allegiance == xi::Allegiance::Mob && settings::get<bool>("map.HIDE_READIES_TARGET"))
+         {
+             targetID = m_PEntity->id;
+         }
+diff --git a/src/map/ai/states/petskill_state.cpp b/src/map/ai/states/petskill_state.cpp
+index 2ffeaf2f99..8d2ce0402a 100644
+--- a/src/map/ai/states/petskill_state.cpp
++++ b/src/map/ai/states/petskill_state.cpp
+@@ -71,7 +71,8 @@ auto CPetSkillState::init() -> StateErrorOr<void>
+ 
+     auto targetID = PTarget->id;
+ 
+-    if (settings::get<bool>("map.HIDE_READIES_TARGET"))
++    // Only a hostile pet hides its target; player pets show the real one
++    if (m_PEntity->allegiance == xi::Allegiance::Mob && settings::get<bool>("map.HIDE_READIES_TARGET"))
+     {
+         targetID = m_PEntity->id;
+     }
