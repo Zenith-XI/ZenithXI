@@ -7,6 +7,9 @@
 --   busy and LB1 is done; a call is blocked while every slot the player has is cooling down
 -- - a player seeking a party may call trusts (LSB refuses), and the LFP flag comes back afterwards
 -- - completing In Defiant Challenge for the first time sets [TRUST]Additional
+-- - the client's spell timer cannot show the cooldown (beta ticket #78), so a summon prints when the
+--   player can call again, and a refused call prints 'ZenithXI Trust cooldown' with the time left.
+--   The chat lines are read back from the 0x017 packets printToPlayer sends.
 -- The seeking-party bypass is not covered: it calls player:setSeekingParty, which the C++ module
 -- modules/zenith-public/cpp/lfp_with_trusts.cpp binds. C++ modules are built into xi_map only, not
 -- xi_test, so under xi_test that path raises "attempt to call method 'setSeekingParty'".
@@ -48,6 +51,51 @@ describe('Zenith trust limits', function()
 
     local function unlockSecondSlot()
         player:setCharVar('[TRUST]Additional', 1)
+    end
+
+    -- Text of every 0x017 chat line (printToPlayer) the server sent since the last clear. Text starts at 0x17.
+    local function chatLines()
+        local lines = {}
+        for _, pkt in ipairs(player.packets:getIncoming()) do
+            if pkt.type == 0x017 then
+                local chars = {}
+                for i = 0x17, pkt.size - 1 do
+                    local byte = pkt.data[i]
+                    if byte == nil or byte == 0 then
+                        break
+                    end
+
+                    table.insert(chars, string.char(byte))
+                end
+
+                table.insert(lines, table.concat(chars))
+            end
+        end
+
+        return lines
+    end
+
+    -- The chat lines that name the Zenith cooldown, plus every line for the failure message
+    local function cooldownLines()
+        local all   = chatLines()
+        local found = {}
+        for _, line in ipairs(all) do
+            if string.find(line, 'ZenithXI Trust cooldown', 1, true) then
+                table.insert(found, line)
+            end
+        end
+
+        return found, table.concat(all, ' | ')
+    end
+
+    -- Seconds in the first m:ss of a line, or -1 when it has none
+    local function secondsIn(line)
+        local mins, secs = string.match(line, '(%d+):(%d%d)')
+        if mins == nil then
+            return -1
+        end
+
+        return tonumber(mins) * 60 + tonumber(secs)
     end
 
     before_each(function()
@@ -104,6 +152,67 @@ describe('Zenith trust limits', function()
         local slot2 = player:getCharVar('[TRUST]Cooldown2')
         assert(slot2 >= GetSystemTime() + cooldownTime - 5, string.format('expected a slot 2 cooldown about %d s out, got %d (now %d)', cooldownTime, slot2, GetSystemTime()))
         assert(player:getCharVar('[TRUST]Cooldown1') == slot1, 'the busy slot 1 cooldown was overwritten')
+    end)
+
+    it('tells the player when they can call again after a summon #trusts', function()
+        player:addSpell(xi.magic.spell.SHANTOTTO)
+        player.packets:clear()
+
+        player.actions:useSpell(player, xi.magic.spell.SHANTOTTO)
+        for _ = 1, 5 do
+            xi.test.world:skipTime(2)
+        end
+
+        assert(trustCount() == 1, 'precondition: the Shantotto cast did not summon her')
+
+        local lines, all = cooldownLines()
+        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown notice after the summon, got %d (chat: %s)', #lines, all))
+        assert(string.find(lines[1], 'call another Trust in', 1, true), string.format('the summon notice does not say when the next call is possible: %s', lines[1]))
+
+        local seconds = secondsIn(lines[1])
+        assert(seconds >= cooldownTime - 5 and seconds <= cooldownTime, string.format('expected about %d s in the summon notice, got %d: %s', cooldownTime, seconds, lines[1]))
+    end)
+
+    it('tells an LB1 player with a free slot that one more call is ready', function()
+        unlockSecondSlot()
+        player.packets:clear()
+
+        xi.trust.spawn(GetPlayerByID(player:getID()), GetSpell(xi.magic.spell.SHANTOTTO))
+
+        local lines, all = cooldownLines()
+        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown notice after the summon, got %d (chat: %s)', #lines, all))
+        assert(string.find(lines[1], '15:00 started', 1, true) and string.find(lines[1], 'one more Trust call ready', 1, true),
+            string.format('the notice does not say the cooldown started and the other slot is free: %s', lines[1]))
+    end)
+
+    it('names the earliest free slot when an LB1 summon fills the second slot', function()
+        unlockSecondSlot()
+        player:setCharVar('[TRUST]Cooldown1', GetSystemTime() + 600)
+        player.packets:clear()
+
+        xi.trust.spawn(GetPlayerByID(player:getID()), GetSpell(xi.magic.spell.SHANTOTTO))
+
+        local lines, all = cooldownLines()
+        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown notice after the summon, got %d (chat: %s)', #lines, all))
+
+        -- Slot 1 frees up first (about 600 s), not the 900 s slot 2 just started
+        local seconds = secondsIn(lines[1])
+        assert(seconds >= 595 and seconds <= 600, string.format('expected about 600 s (slot 1) in the notice, got %d: %s', seconds, lines[1]))
+    end)
+
+    it('names the ZenithXI Trust cooldown and the time left when a call is refused', function()
+        player:setCharVar('[TRUST]Cooldown1', GetSystemTime() + 600)
+        player.packets:clear()
+
+        local result = canCast(xi.magic.spell.SHANTOTTO)
+
+        assert(result == xi.msg.basic.TRUST_NO_CAST_TRUST, string.format('precondition: expected the cooldown refusal %d, got %d', xi.msg.basic.TRUST_NO_CAST_TRUST, result))
+
+        local lines, all = cooldownLines()
+        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown line with the refusal, got %d (chat: %s)', #lines, all))
+
+        local seconds = secondsIn(lines[1])
+        assert(seconds >= 595 and seconds <= 600, string.format('expected about 600 s left in the refusal, got %d: %s', seconds, lines[1]))
     end)
 
     it('allows only one trust before the LB1 unlock', function()
