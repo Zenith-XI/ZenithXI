@@ -1,3 +1,12 @@
+# Zenith NPC content tags. Guild Point NPCs follow ENABLE_COP instead of LSB's rotz, Crafter Point
+# NPCs follow ENABLE_SOA instead of rov, and Trust NPCs and Explorer Moogles are never gated (none).
+
 npcs:
   17739939: # Gulldago - Tutorial quest
     content: none
+
+  17739917: # Ellard, Guild Point: Goldsmithing
+    content: cop
+
+  17740210: # Puyutete, Crafter Point: Goldsmithing
+    content: soa

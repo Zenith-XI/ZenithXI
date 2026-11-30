@@ -1,3 +1,21 @@
+# Zenith NPC content tags. Guild Point NPCs follow ENABLE_COP instead of LSB's rotz, Crafter Point
+# NPCs follow ENABLE_SOA instead of rov, and Trust NPCs and Explorer Moogles are never gated (none).
+
 npcs:
   17764600: # Selele - Tutorial quest
+    content: none
+
+  17764583: # Samigo-Pormigo, Guild Point: Bonecraft
+    content: cop
+
+  17764584: # Hauh_Colphioh, Guild Point: Clothcraft
+    content: cop
+
+  17764827: # Tergil, Crafter Point: Bonecraft
+    content: soa
+
+  17764826: # Julissois, Crafter Point: Clothcraft
+    content: soa
+
+  17764794: # Wetata, Trust
     content: none

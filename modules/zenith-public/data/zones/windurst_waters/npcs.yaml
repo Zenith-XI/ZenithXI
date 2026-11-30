@@ -1,0 +1,9 @@
+# Zenith NPC content tags. Guild Point NPCs follow ENABLE_COP instead of LSB's rotz, Crafter Point
+# NPCs follow ENABLE_SOA instead of rov, and Trust NPCs and Explorer Moogles are never gated (none).
+
+npcs:
+  17752313: # Qhum_Knaidjn, Guild Point: Cooking
+    content: cop
+
+  17752575: # Isanie, Crafter Point: Cooking
+    content: soa

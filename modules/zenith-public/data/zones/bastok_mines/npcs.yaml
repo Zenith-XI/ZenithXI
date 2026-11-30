@@ -1,0 +1,10 @@
+# Zenith NPC content tags. Guild Point NPCs follow ENABLE_COP instead of LSB's rotz, Crafter Point
+# NPCs follow ENABLE_SOA instead of rov, and Trust NPCs and Explorer Moogles are never gated (none).
+# The Crafter Point NPC here, Yek_Falimeygo (17736062), is already soa in LSB.
+
+npcs:
+  17735810: # Hemewmew, Guild Point: Alchemy
+    content: cop
+
+  17735856: # Explorer_Moogle
+    content: none

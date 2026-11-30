@@ -1,3 +1,15 @@
+# Zenith NPC content tags. Guild Point NPCs follow ENABLE_COP instead of LSB's rotz, Crafter Point
+# NPCs follow ENABLE_SOA instead of rov, and Trust NPCs and Explorer Moogles are never gated (none).
+
 npcs:
   17719618: # Alaune - Tutorial quest
+    content: none
+
+  17719548: # Alivatand, Guild Point: Leathercraft
+    content: cop
+
+  17720013: # Wolden-Bolden, Crafter Point: Leathercraft
+    content: soa
+
+  17719985: # Gondebaud, Trust
     content: none
