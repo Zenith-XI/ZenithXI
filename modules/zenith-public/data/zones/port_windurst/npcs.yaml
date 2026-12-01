@@ -3,7 +3,7 @@
 
 npcs:
   17760444: # Fennella, Guild Point: Fishing
-    content: cop
+    content: rotz
 
   17760450: # Explorer_Moogle
     content: none

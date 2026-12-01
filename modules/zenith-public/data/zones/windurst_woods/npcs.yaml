@@ -6,16 +6,16 @@ npcs:
     content: none
 
   17764583: # Samigo-Pormigo, Guild Point: Bonecraft
-    content: cop
+    content: rotz
 
   17764584: # Hauh_Colphioh, Guild Point: Clothcraft
-    content: cop
+    content: rotz
 
   17764827: # Tergil, Crafter Point: Bonecraft
-    content: soa
+    content: rov
 
   17764826: # Julissois, Crafter Point: Clothcraft
-    content: soa
+    content: rov
 
   17764794: # Wetata, Trust
     content: none

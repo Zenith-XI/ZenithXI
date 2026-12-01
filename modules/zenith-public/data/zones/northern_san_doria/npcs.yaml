@@ -3,16 +3,16 @@
 
 npcs:
   17723627: # Macuillie, Guild Point: Smithing
-    content: cop
+    content: rotz
 
   17723628: # Andreas, Guild Point: Woodworking
-    content: cop
+    content: rotz
 
   17723851: # Ore_Guzzler, Crafter Point: Smithing
-    content: soa
+    content: rov
 
   17723850: # Luren, Crafter Point: Woodworking
-    content: soa
+    content: rov
 
   17723648: # Explorer_Moogle
     content: none

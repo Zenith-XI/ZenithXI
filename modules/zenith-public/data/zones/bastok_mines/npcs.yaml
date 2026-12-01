@@ -4,7 +4,10 @@
 
 npcs:
   17735810: # Hemewmew, Guild Point: Alchemy
-    content: cop
+    content: rotz
+
+  17736062: # Yek Falimeygo, Crafter Point: Alchemy
+    content: rov
 
   17735856: # Explorer_Moogle
     content: none
