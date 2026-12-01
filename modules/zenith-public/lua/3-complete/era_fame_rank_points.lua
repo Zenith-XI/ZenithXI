@@ -41,4 +41,13 @@ m:addOverride('xi.server.onServerStart', function()
     }
 end)
 
+-- Convert era fame ranks to the values expected by hard-coded client dialogue for these two reputation checkers.
+m:addOverride('xi.zones.Southern_San_dOria.npcs.Namonutice.onTrigger', function(player, npc)
+    player:startEvent(31, xi.data.fame.fameConversionPoints[player:getFameLevel(xi.fameArea.SANDORIA)])
+end)
+
+m:addOverride('xi.zones.Lower_Jeuno.npcs.Mendi.onTrigger', function(player, npc)
+    player:startEvent(82, xi.data.fame.fameConversionPoints[player:getFameLevel(xi.fameArea.JEUNO)])
+end)
+
 return m
