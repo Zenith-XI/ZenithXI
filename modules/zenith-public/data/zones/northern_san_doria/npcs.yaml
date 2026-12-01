@@ -1,0 +1,18 @@
+# Zenith NPC content tags. Guild Point NPCs follow ENABLE_COP instead of LSB's rotz, Crafter Point
+# NPCs follow ENABLE_SOA instead of rov, and Trust NPCs and Explorer Moogles are never gated (none).
+
+npcs:
+  17723627: # Macuillie, Guild Point: Smithing
+    content: rotz
+
+  17723628: # Andreas, Guild Point: Woodworking
+    content: rotz
+
+  17723851: # Ore_Guzzler, Crafter Point: Smithing
+    content: rov
+
+  17723850: # Luren, Crafter Point: Woodworking
+    content: rov
+
+  17723648: # Explorer_Moogle
+    content: none
