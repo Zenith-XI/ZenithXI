@@ -7,8 +7,9 @@
 --
 -- 1. Kupipi's Dark Key event (242) on the second leg also gives the cipher, with the same
 --    conditions the first leg uses.
--- 2. The Trust_Semih fallback (talk to Kupipi) also opens once that second leg is complete,
---    for players who finished it before this module, or had a full inventory at event 242.
+-- 2. The Trust_Semih fallback (talk to Kupipi) also opens for any player who has finished
+--    Mission 2-3 (rank 3 or higher in any nation): players who passed the second leg before this
+--    module, or had a full inventory when Kupipi gave it. The base RoV 1-7 path stays open.
 --
 -- Upstream fix belongs in the two 2_3_4 mission scripts; drop this module once LSB has it.
 -----------------------------------
@@ -18,8 +19,8 @@ local m = Module:new('c_semihCipherSecondLeg')
 
 local secondLegMissions =
 {
-    { file = 'scripts/missions/sandoria/2_3_4_Journey_to_Windurst2',   logId = xi.mission.log_id.SANDORIA, missionId = xi.mission.id.sandoria.JOURNEY_TO_WINDURST2 },
-    { file = 'scripts/missions/bastok/2_3_4_The_Emissary_Windurst2',   logId = xi.mission.log_id.BASTOK,   missionId = xi.mission.id.bastok.THE_EMISSARY_WINDURST2     },
+    'scripts/missions/sandoria/2_3_4_Journey_to_Windurst2',
+    'scripts/missions/bastok/2_3_4_The_Emissary_Windurst2',
 }
 
 local function needsSemihCipher(player)
@@ -28,11 +29,19 @@ local function needsSemihCipher(player)
         not player:findItem(xi.item.CIPHER_OF_SEMIHS_ALTER_EGO)
 end
 
+-- Rank 3 is the reward for Mission 2-3. Ranks are kept per nation, so this also covers
+-- players who changed nation afterwards.
+local function finishedMission23(player)
+    return player:getRank(xi.nation.SANDORIA) >= 3 or
+        player:getRank(xi.nation.BASTOK) >= 3 or
+        player:getRank(xi.nation.WINDURST) >= 3
+end
+
 m:addOverride('xi.server.onServerStart', function()
     super()
 
-    for _, entry in ipairs(secondLegMissions) do
-        xi.module.modifyInteractionEntry(entry.file, function(mission)
+    for _, file in ipairs(secondLegMissions) do
+        xi.module.modifyInteractionEntry(file, function(mission)
             local towerHandlers = mission.sections[1][xi.zone.HEAVENS_TOWER].onEventFinish
             local baseDarkKeyFinish = towerHandlers[242]
 
@@ -52,21 +61,8 @@ m:addOverride('xi.server.onServerStart', function()
         local baseCheck = quest.sections[1].check
 
         quest.sections[1].check = function(player, questVars, vars)
-            if baseCheck(player, questVars, vars) then
-                return true
-            end
-
-            if not needsSemihCipher(player) or not xi.trust.hasPermit(player) then
-                return false
-            end
-
-            for _, entry in ipairs(secondLegMissions) do
-                if player:hasCompletedMission(entry.logId, entry.missionId) then
-                    return true
-                end
-            end
-
-            return false
+            return baseCheck(player, questVars, vars) or
+                (needsSemihCipher(player) and xi.trust.hasPermit(player) and finishedMission23(player))
         end
     end)
 end)
