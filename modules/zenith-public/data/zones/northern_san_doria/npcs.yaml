@@ -16,3 +16,18 @@ npcs:
 
   17723648: # Explorer_Moogle
     content: none
+
+  17723416: # Chasalvige
+    content: cop
+  17723497: # Attarena
+    content: rotz
+  17723592: # Gulmama
+    content: rotz
+  17723593: # Castilchat
+    content: rotz
+  17723626: # Rondipur
+    content: rotz
+  17723637: # Pursuivant
+    content: rotz
+  17723650: # Rendezvous Point
+    content: cop

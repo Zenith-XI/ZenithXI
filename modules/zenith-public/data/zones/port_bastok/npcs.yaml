@@ -4,3 +4,30 @@
 npcs:
   17744189: # Clarion_Star, Trust
     content: none
+
+  17743879: # Kagetora
+    content: rotz
+  17743889: # Trilok
+    content: rotz
+  17743909: # Ensetsu
+    content: rotz
+  17743910: # Kaede
+    content: rotz
+  17743911: # Kaede
+    content: rotz
+  17743923: # Vattian
+    content: rotz
+  17744005: # Zoby Quhyo
+    content: rotz
+  17744006: # Dhen Tevryukoh
+    content: rotz
+  17744008: # Juroro
+    content: rotz
+  17744009: # Ferrol
+    content: rotz
+  17744015: # Ravorara
+    content: cop
+  17744027: # Pursuivant
+    content: rotz
+  17744036: # Rendezvous Point
+    content: cop

@@ -13,3 +13,14 @@ npcs:
 
   17719985: # Gondebaud, Trust
     content: none
+
+  17719536: # Trail Markings
+    content: rotz
+  17719552: # Ophelia
+    content: cop
+  17719606: # Palabelle
+    content: toau
+  17719633: # Artisan Moogle
+    content: none
+  17719986: # Mystic Retriever
+    content: rov

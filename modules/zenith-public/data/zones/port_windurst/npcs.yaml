@@ -7,3 +7,12 @@ npcs:
 
   17760450: # Explorer_Moogle
     content: none
+
+  17760309: # Chipmy-Popmy
+    content: cop
+  17760320: # Alizabe
+    content: cop
+  17760436: # Sattsuh Ahkanpari
+    content: rotz
+  17760441: # Dehn Harzhapan
+    content: rotz

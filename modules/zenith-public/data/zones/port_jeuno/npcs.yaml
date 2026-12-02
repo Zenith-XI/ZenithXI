@@ -1,0 +1,11 @@
+npcs:
+  17784953: # Guddal
+    content: rotz
+  17784962: # Sagheera
+    content: cop
+  17784965: # Gate: Chocobo Circuit
+    content: toau
+  17784987: # Shemo
+    content: rotz
+  17785002: # Mystic Retriever
+    content: rov

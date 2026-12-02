@@ -1,3 +1,12 @@
 npcs:
   17776719: # Theraisie (Keep disabled by tagging TVR)
     content: tvr
+
+  17776642: # Rosaline
+    content: cop
+  17776778: # Moritz
+    content: cop
+  17776780: # Luto Mewrilah
+    content: cop
+  17776877: # Inconspicuous Door
+    content: amk

@@ -7,3 +7,12 @@ npcs:
 
   17752575: # Isanie, Crafter Point: Cooking
     content: rov
+
+  17752105: # Fomina
+    content: rotz
+  17752106: # Otete
+    content: rotz
+  17752314: # Pursuivant
+    content: rotz
+  17752323: # Rendezvous Point
+    content: cop
