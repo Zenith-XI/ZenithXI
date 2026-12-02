@@ -10,3 +10,10 @@ npcs:
 
   17740210: # Puyutete, Crafter Point: Goldsmithing
     content: rov
+
+  17739889: # Zacc
+    content: rotz
+  17739890: # Enu
+    content: rotz
+  17739947: # Artisan Moogle
+    content: none

@@ -7,3 +7,6 @@ npcs:
 
   17748196: # Esvin, Crafter Point: Smithing
     content: rov
+
+  17748096: # relic
+    content: rotz

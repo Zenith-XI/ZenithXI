@@ -7,3 +7,22 @@ npcs:
 
   17772773: # Explorer_Moogle
     content: none
+
+  17772629: # Trail Markings
+    content: rotz
+  17772641: # relic
+    content: rotz
+  17772657: # Pursuivant
+    content: rotz
+  17772659: # Tillecoe
+    content: cop
+  17772661: # Nomad Moogle
+    content: rotz
+  17772728: # Rendezvous Point
+    content: cop
+  17772771: # Ajahkeem
+    content: cop
+  17772833: # Artisan Moogle
+    content: none
+  17772838: # Voidwatch Purveyor
+    content: voidwatch

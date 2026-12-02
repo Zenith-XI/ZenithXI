@@ -11,3 +11,18 @@ npcs:
 
   17735856: # Explorer_Moogle
     content: none
+
+  17735746: # Galdeo
+    content: rotz
+  17735798: # Trail Markings
+    content: rotz
+  17735818: # Emaliveulaux
+    content: cop
+  17735821: # Gregory
+    content: cop
+  17735824: # Zopago
+    content: toau
+  17735854: # Gavoroi
+    content: toau
+  17735858: # Gate: Chocobo Circuit
+    content: toau

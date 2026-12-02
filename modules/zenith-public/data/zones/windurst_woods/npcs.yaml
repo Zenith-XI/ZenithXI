@@ -19,3 +19,16 @@ npcs:
 
   17764794: # Wetata, Trust
     content: none
+
+  17764464: # Nhobi Zalkia
+    content: rotz
+  17764590: # Istvan
+    content: cop
+  17764595: # Toppi-Meppi
+    content: toau
+  17764598: # Gate: Chocobo Circuit
+    content: toau
+  17764601: # Artisan Moogle
+    content: none
+  17764795: # Mystic Retriever
+    content: rov
