@@ -13,4 +13,18 @@ m:addOverride('xi.regime.checkRegime', function(player, mob, regimeId, index, re
     end
 end)
 
+-- Restore era Protect and Shell potency for regime buffs.
+-- Keep these values aligned with protectShellRebalance.lua.
+-- Requires 101-RegimeRestrictions.patch, tier selection and bonuses stay upstream.
+local protectShellBasePower =
+{
+    [xi.effect.PROTECT] = { 10, 25, 40, 55, 65 },
+    [xi.effect.SHELL]   = { 937, 1406, 1875, 2187, 2930 },
+}
+
+m:addOverride('xi.regime.getProtectShellBasePower', function(effect, tier)
+    local powers = protectShellBasePower[effect]
+    return (powers and powers[tier]) or super(effect, tier)
+end)
+
 return m
