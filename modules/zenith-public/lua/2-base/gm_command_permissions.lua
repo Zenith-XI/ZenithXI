@@ -240,13 +240,13 @@ local commandPermissions =
     ------------------------------------
     -- SPECIAL CONTENT
     ------------------------------------
-    addabytime              = 5,  -- Add time to Abyssea visitant status
+    addabytime              = 4,  -- Add time to Abyssea visitant status
     addallatma              = 5,  -- Unlock all Abyssea atma
     addallattachments       = 5,  -- Unlock all automaton attachments
     addallmaps              = 5,  -- Unlock all zone maps
     addallmonstrosity       = 5,  -- Unlocks all Monstrosity species, instincts and variants
-    adddynatime             = 5,  -- Add time to Dynamis instance
-    addlights               = 5,  -- Add Abyssea light values
+    adddynatime             = 4,  -- Add time to Dynamis instance
+    addlights               = 4,  -- Add Abyssea light values
     besieged                = 5,  -- Drive Besieged events by hand (LSB: 1)
     checkinstance           = 1,  -- Display current instance/battlefield info
     cnation                 = 4,  -- Checks or changes Campaign allegiance, not home nation
@@ -283,7 +283,7 @@ local commandPermissions =
     ------------------------------------
     ah                      = 2,  -- Open auction house interface anywhere
     build                   = 2,  -- Display current server build information
-    cansee                  = 5,  -- Raycast line of sight to cursor target (LSB: 1)
+    cansee                  = 1,  -- Raycast line of sight to cursor target (LSB: 1)
     checkinteraction        = 1,  -- Debug NPC interaction states
     checklocalvar           = 1,  -- Reads a player, mob or NPC's local variable
     checkvar                = 1,  -- Reads a character or server variable
