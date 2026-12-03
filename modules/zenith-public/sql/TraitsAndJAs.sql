@@ -47,6 +47,7 @@ UPDATE `abilities` SET `level` = 75 WHERE `name` = 'bully'; -- Abyssea
 
 -- PLD
 UPDATE `abilities` SET `recastTime` = 600 WHERE name = 'holy_circle'; -- 10 Minute recast (Era) but modern duration and bonuses preserved
+UPDATE `abilities` SET `recastTime` = 180 WHERE name = 'shield_bash'; -- 3 Minute recast instead of the modern 1 minute
 -- (Lvl 62) Rampart - ROTZ
 UPDATE `abilities` SET `level` = 65, `content_tag`= 'WOTG' WHERE `name` = 'divine_emblem';
 UPDATE `abilities` SET `level` = 75, `content_tag`= 'ROTZ' WHERE `name` = 'sepulcher';
