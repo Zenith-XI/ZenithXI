@@ -3,14 +3,12 @@ ZenithXI Regime Restrictions Patch
 - Disables prowess buffs for Grounds of Valor regimes
 - Reduces tab rewards to 1/3 of normal
 - Preserves [regime]lastReward in clearRegimeVars for daily completion tracking
+- Exposes Protect/Shell base potency for module overrides
 ---
 diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
-index 5a4fee556e..zenith000001 100644
 --- a/scripts/globals/regimes.lua
 +++ b/scripts/globals/regimes.lua
-@@ -944,8 +944,11 @@
-     end
- 
+@@ -946,6 +946,9 @@
      return nil
  end
  
@@ -29,7 +27,83 @@ index 5a4fee556e..zenith000001 100644
  
      for i = 1, 4 do
          player:setCharVar('[regime]needed' .. i, 0)
-@@ -1449,7 +1452,7 @@
+@@ -1136,6 +1139,17 @@
+     end
+ end
+ 
++-- Base potency before any bonuses from equipment. Modules may override this lookup.
++local protectShellBasePower =
++{
++    [xi.effect.PROTECT] = { 20, 50, 90, 140, 220 },
++    [xi.effect.SHELL]   = { 1055, 1641, 2188, 2617, 2930 },
++}
++
++xi.regime.getProtectShellBasePower = function(effect, tier)
++    return protectShellBasePower[effect][tier]
++end
++
+ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+     local zoneId       = player:getZoneID()
+     local msgOffset    = zones[zoneId].text.REGIME_REGISTERED
+@@ -1228,24 +1242,20 @@
+             end,
+ 
+             ['PROTECT'] = function()
+-                local mLvl  = player:getMainLvl()
+-                local power = 220
+-                local tier  = 5
++                local mLvl = player:getMainLvl()
++                local tier = 5
+ 
+                 if mLvl < 27 then
+-                    power = 20
+                     tier = 1
+                 elseif mLvl < 47 then
+-                    power = 50
+                     tier = 2
+                 elseif mLvl < 63 then
+-                    power = 90
+                     tier = 3
+                 elseif mLvl < 76 then
+-                    power = 140
+                     tier = 4
+                 end
+ 
++                local power = xi.regime.getProtectShellBasePower(xi.effect.PROTECT, tier)
+                 local bonus = 0
+                 if player:getMod(xi.mod.ENHANCES_PROT_SHELL_RCVD) > 0 then
+                     bonus = 2 -- 2x Tier from MOD
+@@ -1257,26 +1267,20 @@
+             end,
+ 
+             ['SHELL'] = function()
+-                local mLvl  = player:getMainLvl()
+-
+-                -- Shell V (75/256)
+-                local power = 2930
+-                local tier  = 5
++                local mLvl = player:getMainLvl()
++                local tier = 5
+ 
+                 if mLvl < 37 then
+-                    power = 1055 -- Shell I   (27/256)
+                     tier = 1
+                 elseif mLvl < 57 then
+-                    power = 1641 -- Shell II  (42/256)
+                     tier = 2
+                 elseif mLvl < 68 then
+-                    power = 2188 -- Shell III (56/256)
+                     tier = 3
+                 elseif mLvl < 76 then
+-                    power = 2617 -- Shell IV  (67/256)
+                     tier = 4
+                 end
+ 
++                local power = xi.regime.getProtectShellBasePower(xi.effect.SHELL, tier)
+                 local bonus = 0
+                 if player:getMod(xi.mod.ENHANCES_PROT_SHELL_RCVD) > 0 then
+                     bonus = 39   -- (1/256 bonus buff per tier of spell)
+@@ -1447,7 +1451,7 @@
      end
  
      -- prowess buffs from completing Grounds regimes
@@ -38,7 +112,7 @@ index 5a4fee556e..zenith000001 100644
          addGovProwessBonusEffect(player)
  
          -- repeat clears bonus
-@@ -1482,6 +1485,7 @@
+@@ -1481,6 +1485,7 @@
  
          -- tabs
          local tabs = math.floor(reward / 10) * xi.settings.main.TABS_RATE
