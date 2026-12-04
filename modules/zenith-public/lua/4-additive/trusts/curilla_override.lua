@@ -52,7 +52,7 @@ m:addOverride('xi.actions.spells.trust.curilla.onMobSpawn', function(trust)
     trust:setMobMod(xi.mobMod.CAN_SHIELD_BLOCK, 1)
     trust:setMobMod(xi.mobMod.CAN_PARRY, 3)
     trust:setMod(xi.mod.SHIELD_MASTERY_TP, shieldMasteryPower)
-    trust:setMod(xi.mod.SHIELDBLOCKRATE, 20)
+    trust:setMod(xi.mod.SHIELDBLOCKRATE, 15)
     trust:addMod(xi.mod.CURE_CAST_TIME, 50) -- Cure casting time -50%
     trust:addMod(xi.mod.CURE_POTENCY, 25)
     trust:addMod(xi.mod.ENMITY, math.min(20, math.floor(trust:getMainLvl() / 15) * 5)) -- +5 enmity every 15 levels. Cap: 20

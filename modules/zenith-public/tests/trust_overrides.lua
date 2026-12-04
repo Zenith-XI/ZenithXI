@@ -1,7 +1,7 @@
 -- ZenithXI Trust overrides, ZENITHDEV-200 (modules/zenith-public/lua/4-additive/trusts/*_override.lua).
 --
 -- Balance values from the ticket, checked on the spawned Trust:
--- - Curilla: Shield Block Rate 20 (LSB 25), no ENHANCES_GUARDIAN (LSB 30), Shield Mastery TP 10/20/30,
+-- - Curilla: Shield Block Rate 15 (LSB 25), no ENHANCES_GUARDIAN (LSB 30), Shield Mastery TP 10/20/30,
 --   Cure cast time -50, Cure Potency 25, Enmity +5/+10/+15/+20 at 15/30/45/60, DT -5%, HP +10%, MP +50%.
 -- - Curilla's Sentinel lasts 40 s (LSB 30 s), its recast is 250 s (LSB 300 s, its listener's change came too
 --   late to count) and her Guardian enmity retention (LSB subPower 95) is gone.
@@ -47,7 +47,7 @@ describe('Zenith trust overrides #trusts', function()
     it('applies Curilla\'s reviewed mods', function()
         local common =
         {
-            { 'SHIELDBLOCKRATE', 20 },
+            { 'SHIELDBLOCKRATE', 15 },
             { 'ENHANCES_GUARDIAN', 0 },
             { 'CURE_CAST_TIME', 50 },
             { 'CURE_POTENCY', 25 },
@@ -101,7 +101,7 @@ describe('Zenith trust overrides #trusts', function()
             { 'HPP', 10 },
             { 'MPP', 20 },
             { 'ENMITY', 10 },
-            { 'STORETP', 25 },
+            { 'STORETP', 20 },
         })
     end)
 
@@ -109,7 +109,7 @@ describe('Zenith trust overrides #trusts', function()
         assertMods('HALVER', 75,
         {
             { 'HPP', 10 },
-            { 'MPP', 30 },
+            { 'MPP', 20 },
             { 'ENMITY', 10 },
         })
     end)
@@ -133,9 +133,36 @@ describe('Zenith trust overrides #trusts', function()
         {
             { 'HPP', 15 },
             { 'ALL_WSDMG_ALL_HITS', 10 },
+            { 'STORETP', 10 },
             -- Base 225 + 10 from added mod at 15
             { 'ACC', 235 },
         })
+    end)
+
+    it('applies Naji\'s physical tank bonuses and level progression', function()
+        for _, row in ipairs({ { 1, 0, 0 }, { 9, 0, 0 }, { 10, 10, 5 }, { 19, 10, 5 }, { 20, 10, 10 }, { 75, 10, 10 } }) do
+            assertMods('NAJI', row[1], { { 'HPP', 10 }, { 'ATTP', 5 }, { 'DEFP', 5 }, { 'STORETP', row[2] }, { 'ENMITY', row[3] } })
+        end
+    end)
+
+    it('scales Excenmille and Volker Store TP by level', function()
+        for _, row in ipairs({ { 1, 0, 0 }, { 9, 0, 0 }, { 10, 10, 10 }, { 29, 10, 10 }, { 30, 20, 10 }, { 75, 20, 10 } }) do
+            assertMods('EXCENMILLE', row[1], { { 'STORETP', row[2] } })
+            assertMods('VOLKER', row[1], { { 'STORETP', row[3] } })
+        end
+    end)
+
+    it('scales Rughadjeen enmity without changing his other bonuses', function()
+        for _, row in ipairs({ { 1, 0 }, { 29, 0 }, { 30, 5 }, { 44, 5 }, { 45, 10 }, { 75, 10 } }) do
+            assertMods('RUGHADJEEN', row[1], { { 'ENMITY', row[2] }, { 'HPP', 20 }, { 'MPP', 20 }, { 'DMG', -500 }, { 'FASTCAST', 30 }, { 'CURE_POTENCY_RCVD', 30 }, { 'TRIPLE_ATTACK', 3 } })
+        end
+    end)
+
+    it('applies temporary racial HP and MP modifiers only to Kupipi', function()
+        for _, level in ipairs({ 10, 30, 75 }) do
+            assertMods('KUPIPI', level, { { 'HPP', -21 }, { 'MPP', 21 } })
+            assertMods('MIHLI_ALIAPOH', level, { { 'HPP', 0 }, { 'MPP', 0 } })
+        end
     end)
 
     it('applies Iron Eater\'s reviewed mods', function()
@@ -200,6 +227,79 @@ describe('Zenith trust overrides #trusts', function()
         useSkill(xi.mobSkill.STELLAR_ARROW)
         assert(#message.calls == 1, string.format('Stellar Arrow (3489) showed %d messages, expected 1', #message.calls))
         assert(message.calls[1].args[2] == xi.trust.messageOffset.SPECIAL_MOVE_1, 'Stellar Arrow showed the wrong message')
+    end)
+
+    describe('White Mage Cure selection #gambits', function()
+        local mob
+
+        before_each(function()
+            player:setCharVar('TrustEngageType', 1)
+            mob = player.entities:moveTo('Wild_Rabbit')
+            mob:respawn()
+            mob:setUnkillable(true)
+            mob:setAutoAttackEnabled(false)
+        end)
+
+        after_each(function()
+            player:clearTrusts()
+            player:setCharVar('TrustEngageType', 0)
+            mob:setAutoAttackEnabled(true)
+            mob:setUnkillable(false)
+            mob:respawn()
+        end)
+
+        local cases =
+        {
+            -- level, max HP, missing HP, expected spell, optional available MP
+            { 75, 500, 159, xi.magic.spell.CURE_II },
+            { 75, 500, 160, xi.magic.spell.CURE_III },
+            { 75, 800, 299, xi.magic.spell.CURE_III },
+            { 75, 800, 300, xi.magic.spell.CURE_V },
+            { 75, 300, 230, xi.magic.spell.CURE_V }, -- emergency below 25%
+            { 50, 800, 300, xi.magic.spell.CURE_IV },
+            { 20, 300, 160, xi.magic.spell.CURE_II }, -- Cure III not learned
+            { 10, 120,  40, xi.magic.spell.CURE }, -- Cure II not learned
+            { 75, 500, 160, xi.magic.spell.CURE_II, 24 }, -- insufficient MP for Cure III
+            { 75, 500, 159, xi.magic.spell.CURE, 8 }, -- insufficient MP for Cure II
+        }
+
+        for _, name in ipairs({ 'KUPIPI', 'MIHLI_ALIAPOH' }) do
+            for _, row in ipairs(cases) do
+                it(string.format('%s level %d missing %d HP (MP %s) casts spell %d', name, row[1], row[3], tostring(row[5] or 'full'), row[4]), function()
+                    local trust = summon(name, row[1])
+                    player:setMaxHP(row[2])
+                    player:setHP(row[2] - row[3])
+                    assert(player:getMaxHP() - player:getHP() == row[3], 'precondition: incorrect missing HP')
+                    if row[5] then
+                        trust:setMP(row[5])
+                    end
+
+                    local firstCure
+                    trust:addListener('MAGIC_START', 'ZENITH_TEST_CURE', function(caster, target, spell)
+                        local id = spell:getID()
+                        if
+                            not firstCure and
+                            target:getID() == player:getID() and
+                            id >= xi.magic.spell.CURE and
+                            id <= xi.magic.spell.CURE_VI
+                        then
+                            firstCure = id
+                        end
+                    end)
+
+                    player.actions:engage(mob)
+                    for _ = 1, 20 do
+                        if firstCure then
+                            break
+                        end
+
+                        xi.test.world:skipTime(1)
+                    end
+
+                    assert(firstCure == row[4], string.format('expected Cure spell %d, got %s', row[4], tostring(firstCure)))
+                end)
+            end
+        end
     end)
 
     describe('Curilla\'s Sentinel', function()

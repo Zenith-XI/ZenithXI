@@ -21,6 +21,10 @@ m:addOverride('xi.actions.spells.trust.volker.onMobSpawn', function(trust)
     -- Custom bonus to differentiate the trust
     local lvl = trust:getMainLvl()
 
+    if lvl >= 10 then
+        trust:addMod(xi.mod.STORETP, 10)
+    end
+
     if lvl >= 15 then
         trust:addMod(xi.mod.ACC, 10) -- Accuracy+10
     end
