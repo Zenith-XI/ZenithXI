@@ -3,12 +3,48 @@ ZenithXI Regime Restrictions Patch
 - Disables prowess buffs for Grounds of Valor regimes
 - Reduces tab rewards to 1/3 of normal
 - Preserves [regime]lastReward in clearRegimeVars for daily completion tracking
+- Preserves Field Support Regen, Refresh, Protect and Shell overwrite priority
 - Exposes Protect/Shell base potency for module overrides
 ---
+diff --git a/scripts/actions/spells/blue/battery_charge.lua b/scripts/actions/spells/blue/battery_charge.lua
+index 781faa0..3cf2866 100644
+--- a/scripts/actions/spells/blue/battery_charge.lua
++++ b/scripts/actions/spells/blue/battery_charge.lua
+@@ -21,6 +21,12 @@ spellObject.onMagicCastingCheck = function(caster, target, spell)
+ end
+ 
+ spellObject.onSpellCast = function(caster, target, spell, action)
++    local effect = target:getStatusEffect(xi.effect.REFRESH)
++    if effect and effect:getTier() == 3 and effect:getSubPower() == 1 then
++        spell:setMsg(xi.msg.basic.MAGIC_NO_EFFECT)
++        return xi.effect.NONE
++    end
++
+     local power    = 3 + caster:getMod(xi.mod.ENHANCES_REFRESH)
+     local duration = xi.spells.blue.calculateDurationWithDiffusion(caster, 300)
+ 
+diff --git a/scripts/actions/spells/blue/regeneration.lua b/scripts/actions/spells/blue/regeneration.lua
+index 3d0dc89..4bdc2aa 100644
+--- a/scripts/actions/spells/blue/regeneration.lua
++++ b/scripts/actions/spells/blue/regeneration.lua
+@@ -21,6 +21,12 @@ spellObject.onMagicCastingCheck = function(caster, target, spell)
+ end
+ 
+ spellObject.onSpellCast = function(caster, target, spell, action)
++    local effect = target:getStatusEffect(xi.effect.REGEN)
++    if effect and effect:getTier() == 6 then
++        spell:setMsg(xi.msg.basic.MAGIC_NO_EFFECT)
++        return xi.effect.NONE
++    end
++
+     local power    = 25
+     local duration = 90
+ 
 diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
+index 417d14c..68dc68d 100644
 --- a/scripts/globals/regimes.lua
 +++ b/scripts/globals/regimes.lua
-@@ -946,6 +946,9 @@
+@@ -946,6 +946,9 @@ local function getPageByRegimeId(regimeType, zoneId, regimeId)
      return nil
  end
  
@@ -18,7 +54,7 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
  local function getPageByNum(regimeType, zoneId, pageNum)
      local info = regimeInfo[regimeType]
      if not info then
-@@ -1050,7 +1053,7 @@
+@@ -1050,7 +1053,7 @@ xi.regime.clearRegimeVars = function(player)
      player:setCharVar('[regime]zone', 0)
      player:setCharVar('[regime]id', 0)
      player:setCharVar('[regime]repeat', 0)
@@ -27,7 +63,7 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
  
      for i = 1, 4 do
          player:setCharVar('[regime]needed' .. i, 0)
-@@ -1136,6 +1139,17 @@
+@@ -1136,6 +1139,17 @@ xi.regime.bookOnEventUpdate = function(player, option, regimeType)
      end
  end
  
@@ -45,7 +81,18 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
  xi.regime.bookOnEventFinish = function(player, option, regimeType)
      local zoneId       = player:getZoneID()
      local msgOffset    = zones[zoneId].text.REGIME_REGISTERED
-@@ -1228,24 +1242,20 @@
+@@ -1219,33 +1233,29 @@ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+ 
+             ['REGEN'] = function()
+                 player:delStatusEffectSilent(xi.effect.REGEN)
+-                player:addStatusEffect(xi.effect.REGEN, { power = 1, duration = 3600, origin = player, tick = 3 })
++                player:addStatusEffect(xi.effect.REGEN, { power = 1, duration = 3600, origin = player, tick = 3, tier = 6 })
+             end,
+ 
+             ['REFRESH'] = function()
+                 player:delStatusEffectSilent(xi.effect.REFRESH)
+-                player:addStatusEffect(xi.effect.REFRESH, { power = 1, duration = 3600, origin = player, tick = 3 }) -- Does indeed get overwriten by regular refresh.
++                player:addStatusEffect(xi.effect.REFRESH, { power = 1, duration = 3600, origin = player, tick = 3, tier = 3, subPower = 1 })
              end,
  
              ['PROTECT'] = function()
@@ -73,7 +120,12 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
                  local bonus = 0
                  if player:getMod(xi.mod.ENHANCES_PROT_SHELL_RCVD) > 0 then
                      bonus = 2 -- 2x Tier from MOD
-@@ -1257,26 +1267,20 @@
+@@ -1253,30 +1263,24 @@ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+ 
+                 power = power + (bonus * tier)
+                 player:delStatusEffectSilent(xi.effect.PROTECT)
+-                player:addStatusEffect(xi.effect.PROTECT, { power = power, duration = 1800, origin = player, tier = tier })
++                player:addStatusEffect(xi.effect.PROTECT, { power = power, duration = 1800, origin = player, tier = 6 })
              end,
  
              ['SHELL'] = function()
@@ -103,7 +155,16 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
                  local bonus = 0
                  if player:getMod(xi.mod.ENHANCES_PROT_SHELL_RCVD) > 0 then
                      bonus = 39   -- (1/256 bonus buff per tier of spell)
-@@ -1447,7 +1451,7 @@
+@@ -1284,7 +1288,7 @@ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+ 
+                 power = power + (bonus * tier)
+                 player:delStatusEffectSilent(xi.effect.SHELL)
+-                player:addStatusEffect(xi.effect.SHELL, { power = power, duration = 1800, origin = player, tier = tier })
++                player:addStatusEffect(xi.effect.SHELL, { power = power, duration = 1800, origin = player, tier = 6 })
+             end,
+ 
+             ['HASTE'] = function()
+@@ -1447,7 +1451,7 @@ xi.regime.checkRegime = function(player, mob, regimeId, index, regimeType)
      end
  
      -- prowess buffs from completing Grounds regimes
@@ -112,7 +173,7 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
          addGovProwessBonusEffect(player)
  
          -- repeat clears bonus
-@@ -1481,6 +1485,7 @@
+@@ -1481,6 +1485,7 @@ xi.regime.checkRegime = function(player, mob, regimeId, index, regimeType)
  
          -- tabs
          local tabs = math.floor(reward / 10) * xi.settings.main.TABS_RATE
@@ -120,3 +181,21 @@ diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
          tabs       = utils.clamp(tabs, 0, 50000 - player:getCurrency('valor_point')) -- Retail caps players at 50000 tabs
  
          player:addCurrency('valor_point', tabs)
+diff --git a/scripts/globals/spells/enhancing_spell.lua b/scripts/globals/spells/enhancing_spell.lua
+index d35552f..79f3177 100644
+--- a/scripts/globals/spells/enhancing_spell.lua
++++ b/scripts/globals/spells/enhancing_spell.lua
+@@ -520,6 +520,13 @@ xi.spells.enhancing.useEnhancingSpell = function(caster, target, spell)
+ 
+     -- Refresh
+     elseif spellEffect == xi.effect.REFRESH then
++        -- Field Support Refresh shares tier 3 with Refresh III. Lower tiers must not bypass it.
++        local refresh = target:getStatusEffect(xi.effect.REFRESH)
++        if tier < 3 and refresh and refresh:getTier() == 3 and refresh:getSubPower() == 1 then
++            spell:setMsg(xi.msg.basic.MAGIC_NO_EFFECT)
++            return xi.effect.NONE
++        end
++
+         if
+             tier < 3 and
+             (target:hasStatusEffect(xi.effect.SUBLIMATION_ACTIVATED) or target:hasStatusEffect(xi.effect.SUBLIMATION_COMPLETE))
