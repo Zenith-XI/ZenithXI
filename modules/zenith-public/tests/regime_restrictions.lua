@@ -94,6 +94,96 @@ describe('Zenith regime restrictions', function()
         assert(not player:hasStatusEffect(xi.effect.FOOD), 'Field Manual applied Dried Meat')
     end)
 
+    describe('Field Support overwrite priority', function()
+        local cases =
+        {
+            { name = 'Regen',   effect = xi.effect.REGEN,   fov = 53,  gov = 116, cost = 20, tier = 6, duration = 3600000,
+                spells = { 'regen', 'regen_ii', 'regen_iii', 'regen_iv', 'regen_v' }, blue = 'regeneration', drink = 'jug_of_selbina_milk' },
+            { name = 'Refresh', effect = xi.effect.REFRESH, fov = 69,  gov = 132, cost = 20, tier = 3, duration = 3600000,
+                spells = { 'refresh', 'refresh_ii' }, blue = 'battery_charge', drink = 'bottle_of_orange_juice' },
+            { name = 'Protect', effect = xi.effect.PROTECT, fov = 85,  gov = 148, cost = 15, tier = 6, duration = 1800000,
+                spells = { 'protect', 'protect_ii', 'protect_iii', 'protect_iv', 'protect_v', 'protectra', 'protectra_ii', 'protectra_iii', 'protectra_iv', 'protectra_v' } },
+            { name = 'Shell',   effect = xi.effect.SHELL,   fov = 101, gov = 164, cost = 15, tier = 6, duration = 1800000,
+                spells = { 'shell', 'shell_ii', 'shell_iii', 'shell_iv', 'shell_v', 'shellra', 'shellra_ii', 'shellra_iii', 'shellra_iv', 'shellra_v' } },
+        }
+
+        local function cast(entity, group, name)
+            xi.actions.spells[group][name].onSpellCast(entity, entity, GetSpell(xi.magic.spell[string.upper(name)]))
+        end
+
+        for _, case in ipairs(cases) do
+            for _, book in ipairs({ { name = 'FoV', option = case.fov, kind = xi.regime.type.FIELDS }, { name = 'GoV', option = case.gov, kind = xi.regime.type.GROUNDS } }) do
+                it(string.format('%s %s retains its effect against spells and drinks', book.name, case.name), function()
+                    local entity = GetPlayerByID(player:getID())
+                    cast(entity, 'white', case.spells[1])
+                    assert(entity:hasStatusEffect(case.effect), 'precondition: ordinary spell applied')
+                    buy(book.option, book.kind)
+                    assert(player:getCurrency('valor_point') == startTabs - case.cost, 'incorrect tab cost')
+                    local effect = entity:getStatusEffect(case.effect)
+                    assert(effect and effect:getTier() == case.tier, 'incorrect Field Support tier')
+                    assert(effect:getDuration() == case.duration, 'incorrect Field Support duration')
+                    local power = effect:getPower()
+                    local function assertPreserved()
+                        local current = entity:getStatusEffect(case.effect)
+                        assert(current and current:getTier() == case.tier and current:getPower() == power and current:getDuration() == case.duration, 'Field Support was overwritten')
+                    end
+
+                    for _, name in ipairs(case.spells) do
+                        cast(entity, 'white', name)
+                        assertPreserved()
+                    end
+
+                    if case.blue then
+                        cast(entity, 'blue', case.blue)
+                        assertPreserved()
+                    end
+
+                    if case.drink then
+                        local noEffect = false
+                        local action =
+                        {
+                            messageID = function(_, _, msg)
+                                noEffect = msg == xi.msg.basic.ITEM_NO_EFFECT
+                            end,
+                        }
+                        xi.items[case.drink].onItemUse(entity, entity, nil, action)
+                        assert(noEffect, 'drink should report no effect')
+                        assertPreserved()
+                    end
+
+                    entity:delStatusEffectSilent(case.effect)
+                    cast(entity, 'white', case.spells[1])
+                    effect = entity:getStatusEffect(case.effect)
+                    assert(effect and effect:getTier() == 1, 'ordinary spell should work after cancellation')
+                end)
+            end
+        end
+
+        it('blocks Sublimation and allows Refresh III to replace Field Support Refresh', function()
+            local entity = GetPlayerByID(player:getID())
+            entity:addStatusEffect(xi.effect.SUBLIMATION_ACTIVATED, { duration = 7200, origin = entity, tick = 3 })
+            assert(entity:hasStatusEffect(xi.effect.SUBLIMATION_ACTIVATED), 'precondition: Sublimation active')
+            buy(69, xi.regime.type.FIELDS)
+            assert(not entity:hasStatusEffect(xi.effect.SUBLIMATION_ACTIVATED), 'book Refresh should remove Sublimation')
+            local msg
+            local ability =
+            {
+                setMsg = function(_, value)
+                    msg = value
+                end,
+            }
+            xi.actions.abilities.sublimation.onUseAbility(entity, entity, ability)
+            assert(msg == xi.msg.basic.JA_NO_EFFECT_2, 'Sublimation should report no effect')
+            assert(not entity:hasStatusEffect(xi.effect.SUBLIMATION_ACTIVATED), 'Sublimation should be blocked')
+            assert(entity:getStatusEffect(xi.effect.REFRESH):getSubPower() == 1, 'book Refresh should remain')
+            cast(entity, 'white', 'refresh_iii')
+            local effect = entity:getStatusEffect(xi.effect.REFRESH)
+            assert(effect and effect:getTier() == 3 and effect:getSubPower() == 0 and effect:getPower() > 1, 'Refresh III should replace book Refresh')
+            cast(entity, 'white', 'refresh')
+            assert(entity:getStatusEffect(xi.effect.REFRESH):getTier() == 1, 'ordinary Refresh overwrite behavior should remain unchanged')
+        end)
+    end)
+
     describe('patch', function()
         ---@type CTestEntity
         local mob
