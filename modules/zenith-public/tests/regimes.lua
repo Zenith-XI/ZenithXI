@@ -255,8 +255,8 @@ describe('Zenith regime restrictions', function()
     end)
 end)
 
--- Exercise the actual service handler, including the regime restrictions override.
--- The server's permanent cap makes tier V unreachable in normal play; test it anyway.
+-- Test Field Support purchases through the existing book handler.
+-- Include tier V for completeness, even though it is unavailable at the level 75 cap.
 describe('Zenith regime Protect and Shell', function()
     local books =
     {
@@ -282,9 +282,11 @@ describe('Zenith regime Protect and Shell', function()
         assert(not entity:hasKeyItem(xi.keyItem.RHAPSODY_IN_WHITE), 'precondition: no discount key item')
         return player, entity
     end
+
     local function buy(book, buff, entity)
         xi.regime.bookOnEventFinish(entity, book[buff.key], book.regimeType)
     end
+
     local function assertBuff(entity, buff, power)
         local effect = entity:getStatusEffect(buff.effect)
         assert(effect, buff.name .. ' was not applied')
@@ -292,6 +294,7 @@ describe('Zenith regime Protect and Shell', function()
         assert(effect:getTier() == 6, string.format('%s: expected overwrite tier 6, got %d', buff.name, effect:getTier()))
         assert(effect:getDuration() == 1800000, buff.name .. ' duration should be 1800 seconds')
     end
+
     for _, book in ipairs(books) do
         for _, buff in ipairs(buffs) do
             for tier, row in ipairs(buff.tiers) do
@@ -300,6 +303,7 @@ describe('Zenith regime Protect and Shell', function()
                 if row[2] ~= row[1] then
                     table.insert(levels, row[2])
                 end
+
                 for _, level in ipairs(levels) do
                     it(string.format('%s %s tier %d at level %d', book.name, buff.name, tier, level), function()
                         local player, entity = spawn(book, level, 15)
@@ -313,12 +317,14 @@ describe('Zenith regime Protect and Shell', function()
                     end)
                 end
             end
+
             it(string.format('%s %s refuses a purchase with insufficient tabs', book.name, buff.name), function()
                 local player, entity = spawn(book, 75, 14)
                 buy(book, buff, entity)
                 assert(not entity:hasStatusEffect(buff.effect), 'buff applied without enough tabs')
                 assert(player:getCurrency('valor_point') == 14, 'failed purchase deducted tabs')
             end)
+
             it(string.format('%s %s preserves the equipment bonus and replaces the old effect', book.name, buff.name), function()
                 local player, entity = spawn(book, 75, 30)
                 local baseline = entity:getMod(buff.mod)
@@ -334,6 +340,7 @@ describe('Zenith regime Protect and Shell', function()
                 entity:delStatusEffect(buff.effect)
                 assert(entity:getMod(buff.mod) == baseline, 'modifier remained after removal')
             end)
+
             it(string.format('%s %s preserves the Rhapsody in White discount', book.name, buff.name), function()
                 local player, entity = spawn(book, 75, 5)
                 entity:addKeyItem(xi.keyItem.RHAPSODY_IN_WHITE)
