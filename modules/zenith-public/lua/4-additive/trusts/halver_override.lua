@@ -12,7 +12,7 @@ m:addOverride('xi.actions.spells.trust.halver.onMobSpawn', function(trust)
     trust:setMobMod(xi.mobMod.CAN_PARRY, 3)
     trust:addMod(xi.mod.ENMITY, math.min(10, math.max(0, math.floor((trust:getMainLvl() - 15) / 15) * 5))) -- +5 enmity at level 30 and 45. Cap: 10
     trust:addMod(xi.mod.HPP, 10) -- HP+10%
-    trust:addMod(xi.mod.MPP, 30) -- MP+30%
+    trust:addMod(xi.mod.MPP, 20) -- MP+20%
 
     trust:addGambit(ai.t.SELF, { ai.c.NOT_STATUS, xi.effect.BERSERK }, { ai.r.JA, ai.s.SPECIFIC, xi.ja.BERSERK })
 

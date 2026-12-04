@@ -15,7 +15,6 @@ m:addOverride('xi.actions.spells.trust.trion.onMobSpawn', function(trust)
     })
 
     trust:setMobMod(xi.mobMod.CAN_SHIELD_BLOCK, 1)
-    trust:setMobMod(xi.mobMod.CAN_PARRY, 3)
 
     local lvl = trust:getMainLvl()
     local shieldMasteryPower = 0
