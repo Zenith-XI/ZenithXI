@@ -199,6 +199,14 @@ local tpSkillCases =
 local abilityCases =
 {
     {
+        trust = 'GESSHO', -- NIN/WAR
+        checks =
+        {
+            { 9, ja.PROVOKE, false, 'Provoke comes from WAR support (5)' },
+            { 10, ja.PROVOKE, true, 'Provoke at 10' },
+        },
+    },
+    {
         trust = 'TRION', -- PLD/WAR
         checks =
         {
