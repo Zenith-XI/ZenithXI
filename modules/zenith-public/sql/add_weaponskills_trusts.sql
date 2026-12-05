@@ -9,6 +9,7 @@ REPLACE INTO `mob_skill_lists` VALUES ('TRUST_Curilla',1017,33); -- Burning Blad
 REPLACE INTO `mob_skill_lists` VALUES ('TRUST_Volker',1018,32); -- Fast Blade, until Red Lotus Blade
 REPLACE INTO `mob_skill_lists` VALUES ('TRUST_Trion',1020,33); -- Burning Blade, until Red Lotus Blade
 REPLACE INTO `mob_skill_lists` VALUES ('TRUST_Semih_Lafihna',1055,192); -- Flaming Arrow, until Sidewinder
+REPLACE INTO `mob_skill_lists` VALUES ('TRUST_Naji',1012,32); -- Fast Blade, until Burning Blade
 
 -- An earlier version of this file gave Semih mob skill 636, the Orc Warmachine's Flame Arrow
 DELETE FROM `mob_skill_lists` WHERE `skill_list_id` = 1055 AND `mob_skill_id` = 636;
