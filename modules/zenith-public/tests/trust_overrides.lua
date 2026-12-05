@@ -1,11 +1,13 @@
 -- ZenithXI Trust overrides, ZENITHDEV-200 (modules/zenith-public/lua/4-additive/trusts/*_override.lua).
 --
 -- Balance values from the ticket, checked on the spawned Trust:
--- - Curilla: Shield Block Rate 15 (LSB 25), no ENHANCES_GUARDIAN (LSB 30), Shield Mastery TP 10/20/30,
---   Cure cast time -50, Cure Potency 25, Enmity +5/+10/+15/+20 at 15/30/45/60, DT -5%, HP +10%, MP +50%.
+-- - Curilla: Shield Block Rate 10 (LSB 25), no ENHANCES_GUARDIAN (LSB 30), Shield Mastery TP 10/20/30,
+--   Cure cast time -50, Cure Potency 25, Enmity +5/+10/+15/+20 at 30/45/60/75, DT -5%, HP +10%, MP +50%.
 -- - Curilla's Sentinel lasts 40 s (LSB 30 s), its recast is 250 s (LSB 300 s, its listener's change came too
 --   late to count) and her Guardian enmity retention (LSB subPower 95) is gone.
--- - Trion: Shield Block Rate 25 (LSB 35), keeps SIRD 30, Fast Cast 30, Enmity +5/+10/+15 at 30/45/60, DT -5%, HP/MP +10%.
+-- - Trion: Shield Block Rate 20 (LSB 35), SIRD 15 (LSB 30), Fast Cast 15 (LSB 30), Enmity +5/+10/+15 at 30/45/60, DT -5%, HP/MP +10%.
+-- - Gessho: ACC/EVA/MAIN_DMG_RATING growth maxima 23/40/16 (LSB 200/125/35), no scripted Double Attack,
+--   Enmity +5/+10 at 30/45 (LSB flat +10), Fast Cast 25 (LSB 30), retains normal job traits.
 -- - Semih Lafihna: Store TP +40 (LSB +86); her special message is on Stellar Arrow (3489), not Lux Arrow
 --   (3490, which LSB checks).
 -- - Shantotto: Magic Attack / Accuracy from modGrowthValMax(39) (about 25 at 75; LSB adds level / 10),
@@ -47,7 +49,7 @@ describe('Zenith trust overrides #trusts', function()
     it('applies Curilla\'s reviewed mods', function()
         local common =
         {
-            { 'SHIELDBLOCKRATE', 15 },
+            { 'SHIELDBLOCKRATE', 10 },
             { 'ENHANCES_GUARDIAN', 0 },
             { 'CURE_CAST_TIME', 50 },
             { 'CURE_POTENCY', 25 },
@@ -58,13 +60,17 @@ describe('Zenith trust overrides #trusts', function()
 
         for _, row in ipairs({
             { 14,  0,  0 },
-            { 15,  0,  5 },
-            { 24,  0,  5 },
-            { 25, 10,  5 },
-            { 30, 10, 10 },
-            { 45, 10, 15 },
-            { 50, 20, 15 },
-            { 60, 20, 20 },
+            { 15,  0,  0 },
+            { 24,  0,  0 },
+            { 25, 10,  0 },
+            { 29, 10,  0 },
+            { 30, 10,  5 },
+            { 44, 10,  5 },
+            { 45, 10, 10 },
+            { 50, 20, 10 },
+            { 59, 20, 10 },
+            { 60, 20, 15 },
+            { 74, 20, 15 },
             { 75, 30, 20 },
         }) do
             local expected =
@@ -84,10 +90,10 @@ describe('Zenith trust overrides #trusts', function()
     it('applies Trion\'s reviewed mods', function()
         assertMods('TRION', 75,
         {
-            { 'SHIELDBLOCKRATE', 25 },
+            { 'SHIELDBLOCKRATE', 20 },
             { 'SHIELD_MASTERY_TP', 30 },
-            { 'SPELLINTERRUPT', 30 },
-            { 'FASTCAST', 30 },
+            { 'SPELLINTERRUPT', 15 },
+            { 'FASTCAST', 15 },
             { 'ENMITY', 15 },
             { 'DMG', -500 },
             { 'HPP', 10 },
@@ -126,6 +132,35 @@ describe('Zenith trust overrides #trusts', function()
         assertMods('EXCENMILLE', 9, { { 'ENMITY', 0 } })
         assertMods('EXCENMILLE', 10, { { 'ENMITY', 5 } })
         assertMods('EXCENMILLE', 20, { { 'ENMITY', 10 } })
+    end)
+
+    it('applies Gessho\'s reviewed mods and preserves his normal Double Attack trait', function()
+        -- Level, scripted ACC, EVA, damage rating, Enmity, natural Double Attack.
+        for _, row in ipairs({
+            {  1,  1,  1,  1,  0,  0 },
+            { 29,  3,  6,  2,  0,  0 },
+            { 30,  3,  6,  2,  5,  0 },
+            { 44,  6, 11,  4,  5,  0 },
+            { 45,  6, 12,  4, 10,  0 },
+            { 49,  7, 13,  5, 10,  0 },
+            { 50,  8, 14,  5, 10, 10 },
+            { 75, 15, 26, 10, 10, 10 },
+        }) do
+            local level = row[1]
+            -- Yagudo base ACC uses WAR Great Axe (rank A+); EVA uses WAR Evasion (rank C).
+            local baseAcc = player:getMaxSkillLevel(level, xi.job.WAR, xi.skill.GREAT_AXE)
+            local baseEva = player:getMaxSkillLevel(level, xi.job.WAR, xi.skill.EVASION)
+
+            assertMods('GESSHO', level,
+            {
+                { 'ACC', baseAcc + row[2] },
+                { 'EVA', baseEva + row[3] },
+                { 'MAIN_DMG_RATING', row[4] },
+                { 'ENMITY', row[5] },
+                { 'DOUBLE_ATTACK', row[6] },
+                { 'FASTCAST', 25 },
+            })
+        end
     end)
 
     it('applies Volker\'s reviewed mods', function()
