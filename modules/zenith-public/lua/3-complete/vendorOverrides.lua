@@ -450,6 +450,8 @@ local npcOverrides =
             shopDialog = 'TYAPADOLIH_SHOP_DIALOG',
             stock =
             {
+                { xi.item.SCROLL_OF_REGEN,       4320 },
+                { xi.item.SCROLL_OF_REGEN_II,   15660 }, -- *
                 { xi.item.SCROLL_OF_SLEEPGA,    11200 },
             },
             stockSOA =
