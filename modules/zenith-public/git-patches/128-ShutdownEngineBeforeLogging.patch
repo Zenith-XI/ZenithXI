@@ -1,0 +1,22 @@
+Fix the access violation when a server process is stopped while players are online.
+~Application called logging::ShutDown() in its body, and engine_ (a member) was only
+destroyed afterwards. ~MapEngine closes every open session and logs each one
+("Closing session for ..."), so with players online it logged through loggers that
+spdlog::drop_all() had already freed, and crashed in spdlog::logger::log_it_.
+The engine is now destroyed first, while logging still works.
+---
+diff --git a/src/common/application.cpp b/src/common/application.cpp
+index e2647f65e7..55739294a3 100644
+--- a/src/common/application.cpp
++++ b/src/common/application.cpp
+@@ -94,6 +94,10 @@ Application::Application(const ApplicationConfig& appConfig, int argc, char** ar
+ 
+ Application::~Application()
+ {
++    // Destroy the engine while logging still works: its destructor logs (the map engine
++    // logs every session it closes), and logging::ShutDown() frees the loggers.
++    engine_.reset();
++
+     tryRestoreTimerResolution();
+     tryRestoreQuickEditMode();
+     logging::ShutDown();
