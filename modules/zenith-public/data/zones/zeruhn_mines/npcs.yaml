@@ -1,0 +1,5 @@
+# Zenith NPC content tags.
+
+npcs:
+  17481819: # Lasthenes, Korroloka Tunnel gatekeeper
+    content: rotz
