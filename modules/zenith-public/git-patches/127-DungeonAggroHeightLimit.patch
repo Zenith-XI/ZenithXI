@@ -5,9 +5,10 @@ yalms above or below it, the mob checks its navmesh walking route to the
 target. It aggroes only if that route is at most
 map.MOB_AGGRO_HEIGHT_PATH_FACTOR times the straight-line distance, so a ramp
 or nearby stairs still aggro and Beadeaux Quadavs on the floor below no
-longer aggro a player on the upper layer. No route at all (partial path) does
-not aggro; no navmesh answer (no mesh, target off the mesh) keeps LSB
-behaviour. Settings are in a new "ZenithXI settings" section at the end of
+longer aggro a player on the upper layer. Without a full route (no mesh,
+target off the mesh, partial path) the mob aggroes as in LSB. A mob runs at
+most one route query per second and reuses its last answer in between.
+Settings are in a new "ZenithXI settings" section at the end of
 settings/default/map.lua; MOB_AGGRO_HEIGHT_LIMIT = 0 turns the check off.
 Only the initial aggro check changes: linking and deaggro are untouched.
 ---
@@ -33,17 +34,31 @@ index 5e073f5722..9d52f05dc8 100644
 +    MOB_AGGRO_HEIGHT_PATH_FACTOR = 2,
  }
 diff --git a/src/map/ai/controllers/mob_controller.cpp b/src/map/ai/controllers/mob_controller.cpp
-index 0f2c38b96e..996f3f9ad3 100644
+index 0f2c38b96e..8d46e9e11f 100644
 --- a/src/map/ai/controllers/mob_controller.cpp
 +++ b/src/map/ai/controllers/mob_controller.cpp
-@@ -61,6 +61,42 @@ constexpr auto kNeutralDuration = 15s;
+@@ -61,6 +61,9 @@ constexpr auto kNeutralDuration = 15s;
  
  constexpr float kChaseRepathDrift = 2.0f; // re-aim when the target drifts this far from where the path was headed
  
++// ZenithXI (support ticket 212): a mob runs at most one cross-layer route query per this interval.
++constexpr auto kLayerRouteInterval = 1s;
++
+ } // namespace
+ 
+ CMobController::CMobController(CMobEntity* PEntity)
+@@ -618,7 +621,49 @@ auto CMobController::CanAggroTarget(CBattleEntity* PTarget) const -> bool
+         return false;
+     }
+ 
+-    return PMob->PMaster == nullptr && PMob->PAI->IsSpawned() && !PMob->PAI->IsEngaged() && CanDetectTarget(PTarget);
++    return PMob->PMaster == nullptr && PMob->PAI->IsSpawned() && !PMob->PAI->IsEngaged() && CanDetectTarget(PTarget) && CanReachAcrossLayers(PTarget);
++}
++
 +// ZenithXI (support ticket 212): runs after normal detection. In a dungeon, a detected target far above or
 +// below the mob may be on another layer, so the mob aggroes only if its walking route there is short.
-+// No navmesh answer (no mesh, target off the mesh) keeps LSB behaviour.
-+auto zenithCanReachAcrossLayers(CMobEntity* PMob, CBattleEntity* PTarget) -> bool
++// Without a full route (no mesh, target off the mesh, partial path) the mob aggroes as in LSB.
++auto CMobController::CanReachAcrossLayers(CBattleEntity* PTarget) const -> bool
 +{
 +    const auto heightLimit = settings::get<float>("map.MOB_AGGRO_HEIGHT_LIMIT");
 +    if (heightLimit <= 0 ||
@@ -53,16 +68,21 @@ index 0f2c38b96e..996f3f9ad3 100644
 +        return true;
 +    }
 +
-+    const auto path = PMob->loc.zone->navMesh()->findPath(PMob->loc.p, PTarget->loc.p, 0.0f, AvoidLinks::No);
-+    if (!path)
++    // Aggro checks run on every position update of every nearby player, and a route query costs far more
++    // than they do, so a mob runs at most one query per interval. In between it keeps its last answer for
++    // that target and waits for the next query before aggroing anyone else across layers.
++    const auto now = timer::now();
++    if (now < layerRouteCheck_.time + kLayerRouteInterval)
 +    {
-+        return true;
++        return layerRouteCheck_.targetId == PTarget->id && layerRouteCheck_.result;
 +    }
 +
-+    // A partial path never reaches the target: there is no route, or it is too long to search.
-+    if (path->isPartial)
++    layerRouteCheck_ = { PTarget->id, now, true };
++
++    const auto path = PMob->loc.zone->navMesh()->findPath(PMob->loc.p, PTarget->loc.p, 0.0f, AvoidLinks::No);
++    if (!path || path->isPartial)
 +    {
-+        return false;
++        return true;
 +    }
 +
 +    float      walked = 0.0f;
@@ -73,18 +93,31 @@ index 0f2c38b96e..996f3f9ad3 100644
 +        from = point.position;
 +    }
 +
-+    return walked <= distance(PMob->loc.p, PTarget->loc.p) * settings::get<float>("map.MOB_AGGRO_HEIGHT_PATH_FACTOR");
-+}
-+
- } // namespace
- 
- CMobController::CMobController(CMobEntity* PEntity)
-@@ -618,7 +654,7 @@ auto CMobController::CanAggroTarget(CBattleEntity* PTarget) const -> bool
-         return false;
-     }
- 
--    return PMob->PMaster == nullptr && PMob->PAI->IsSpawned() && !PMob->PAI->IsEngaged() && CanDetectTarget(PTarget);
-+    return PMob->PMaster == nullptr && PMob->PAI->IsSpawned() && !PMob->PAI->IsEngaged() && CanDetectTarget(PTarget) && zenithCanReachAcrossLayers(PMob, PTarget);
++    layerRouteCheck_.result = walked <= distance(PMob->loc.p, PTarget->loc.p) * settings::get<float>("map.MOB_AGGRO_HEIGHT_PATH_FACTOR");
++    return layerRouteCheck_.result;
  }
  
  void CMobController::TapDeaggroTime()
+diff --git a/src/map/ai/controllers/mob_controller.h b/src/map/ai/controllers/mob_controller.h
+index 6cb77d217f..8da203a686 100644
+--- a/src/map/ai/controllers/mob_controller.h
++++ b/src/map/ai/controllers/mob_controller.h
+@@ -107,6 +107,18 @@ protected:
+ private:
+     CMobEntity* const PMob;
+ 
++    // ZenithXI (support ticket 212): the last cross-layer route check, see CanReachAcrossLayers().
++    struct LayerRouteCheck
++    {
++        uint32            targetId{};
++        timer::time_point time{};
++        bool              result{};
++    };
++
++    mutable LayerRouteCheck layerRouteCheck_;
++
++    auto CanReachAcrossLayers(CBattleEntity* PTarget) const -> bool;
++
+     struct IdleBuff
+     {
+         CBattleEntity* PTarget;
