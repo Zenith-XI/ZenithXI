@@ -1,0 +1,24 @@
+Restart a Trust's out-of-combat HP/MP recovery cycle after every fight (ZENITHDEV-294).
+The healing tick counter was never reset, so a Trust that once reached the 3 s interval kept it while summoned.
+Resetting only in DoCombatTick's master-disengage branch is not enough: that branch is skipped when the target
+dies, because CAttackState ends on its own. Every combat tick now resets the counter and the combat-end time.
+---
+diff --git a/src/map/ai/controllers/trust_controller.cpp b/src/map/ai/controllers/trust_controller.cpp
+index 09b064b9d2..67d70fd7cb 100644
+--- a/src/map/ai/controllers/trust_controller.cpp
++++ b/src/map/ai/controllers/trust_controller.cpp
+@@ -106,6 +106,14 @@ auto CTrustController::Tick(timer::time_point tick) -> Task<void>
+ 
+     const bool nonCombatFollowTrust = PTrust->getMobMod(xi::MobMod::TrustDistance) == TRUST_MOVEMENT_TYPE::NON_COMBAT;
+ 
++    // Each combat tick restarts the out-of-combat recovery cycle, so every encounter begins again at the 15s delay.
++    // The disengage branch in DoCombatTick cannot do this: it is skipped when the target dies and the attack state ends.
++    if ((PTrust->PMaster->PAI->IsEngaged() && nonCombatFollowTrust) || POwner->PAI->IsEngaged())
++    {
++        m_CombatEndTime   = m_Tick;
++        m_NumHealingTicks = 0;
++    }
++
+     if (PTrust->PMaster->PAI->IsEngaged() && nonCombatFollowTrust)
+     {
+         co_await DoNonCombatTick(tick);
