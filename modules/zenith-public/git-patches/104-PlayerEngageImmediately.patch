@@ -1,5 +1,9 @@
+Let players engage at once instead of refusing with "You must wait longer" during the
+re-engage lockout. The lockout is added to the first swing's delay instead, so
+disengaging and re-engaging cannot reset the swing timer (support ticket 247).
+---
 diff --git a/src/map/ai/controllers/player_controller.cpp b/src/map/ai/controllers/player_controller.cpp
-index e10d7a8397..73b72db16e 100644
+index 398803d672..9e0a06d438 100644
 --- a/src/map/ai/controllers/player_controller.cpp
 +++ b/src/map/ai/controllers/player_controller.cpp
 @@ -96,18 +96,11 @@ auto CPlayerController::Engage(const EntityId& target) -> bool
@@ -25,3 +29,52 @@ index e10d7a8397..73b72db16e 100644
              }
          }
          else
+@@ -317,6 +310,11 @@ void CPlayerController::setEngageLockedUntil(const timer::time_point engageLocke
+     m_engageLockedUntil = engageLockedUntil;
+ }
+ 
++auto CPlayerController::getEngageLockedUntil() const -> timer::time_point
++{
++    return m_engageLockedUntil;
++}
++
+ auto CPlayerController::getLastSpellFinishedTime() -> timer::time_point
+ {
+     return m_spellFinishedTime;
+diff --git a/src/map/ai/controllers/player_controller.h b/src/map/ai/controllers/player_controller.h
+index 9de25f0ee9..d7ef2caebc 100644
+--- a/src/map/ai/controllers/player_controller.h
++++ b/src/map/ai/controllers/player_controller.h
+@@ -48,6 +48,7 @@ public:
+     auto getLastAttackTime() -> timer::time_point;
+     void setLastAttackTime(timer::time_point);
+     void setEngageLockedUntil(timer::time_point);
++    auto getEngageLockedUntil() const -> timer::time_point;
+ 
+     auto getLastSpellFinishedTime() -> timer::time_point;
+     void setLastSpellFinishedTime(timer::time_point);
+diff --git a/src/map/ai/states/attack_state.cpp b/src/map/ai/states/attack_state.cpp
+index 6aae57f6b6..0a483f84db 100644
+--- a/src/map/ai/states/attack_state.cpp
++++ b/src/map/ai/states/attack_state.cpp
+@@ -26,6 +26,7 @@
+ #include "status_effect_container.h"
+ 
+ #include "ai/ai_container.h"
++#include "ai/controllers/player_controller.h"
+ #include "entities/char_entity.h"
+ #include "packets/s2c/0x028_battle2.h"
+ #include "packets/s2c/0x029_battle_message.h"
+@@ -67,6 +68,12 @@ auto CAttackState::init() -> StateErrorOr<void>
+         m_PEntity->PAI->PathFind->Clear();
+     }
+ 
++    // Players may re-engage during the lockout, but the first swing waits it out so sheathing can't reset the swing timer.
++    if (auto* controller = dynamic_cast<CPlayerController*>(m_PEntity->PAI->GetController()))
++    {
++        m_attackTime += std::max<timer::duration>(controller->getEngageLockedUntil() - timer::now(), 0ms);
++    }
++
+     return Success();
+ }
+ 
