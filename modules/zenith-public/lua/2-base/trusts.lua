@@ -65,6 +65,15 @@ end
 local lfpRestoreDelay = 10 -- seconds
 
 m:addOverride('xi.trust.canCast', function(caster, spell, notAllowedTrustIds)
+    -- Prevent trust summoning in battlefields and instances.
+    if
+        caster:hasStatusEffect(xi.effect.BATTLEFIELD) or
+        caster:getBattlefield() or
+        caster:getInstance()
+    then
+        return xi.msg.basic.TRUST_NO_CAST_TRUST
+    end
+
     -- Check if both trust cooldowns are active
     local cooldown = getNextAvailableTrustTime(caster)
     if cooldown > 0 then

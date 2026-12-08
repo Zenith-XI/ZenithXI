@@ -99,9 +99,62 @@ describe('Zenith trust limits', function()
     end
 
     before_each(function()
+        xi.test.world:setSetting('main.ENABLE_TRUST_CASTING', 1)
         player = xi.test.world:spawnPlayer({ zone = xi.zone.WEST_RONFAURE, job = xi.job.WAR, level = 75 })
+        -- Make the casting fixtures independent of the server's launch settings
+        -- and any cooldown state associated with a reused test character ID.
+        player:setCharVar('[TRUST]Additional', 0)
+        player:setCharVar('[TRUST]Cooldown1', 0)
+        player:setCharVar('[TRUST]Cooldown2', 0)
+        player:clearTrusts()
+        if GetSystemTime() - player:getPartyLastMemberJoinedTime() < 120 then
+            xi.test.world:skipTime(121)
+        end
+
         assert(player:getGMLevel() == 0, 'precondition: the test character is a GM, LSB lets GMs call anything')
-        assert(canCast(xi.magic.spell.SHANTOTTO) == 0, 'precondition: a fresh solo player cannot call a trust here')
+        local result = canCast(xi.magic.spell.SHANTOTTO)
+        assert(result == 0, string.format('precondition: a fresh solo player cannot call a trust here (result %d)', result))
+    end)
+
+    it('dismisses trusts on entering Save the Children and blocks new summons', function()
+        player:setNation(xi.nation.SANDORIA)
+        player:addMission(xi.mission.log_id.SANDORIA, xi.mission.id.sandoria.SAVE_THE_CHILDREN)
+        player:gotoZone(xi.zone.NORTHERN_SAN_DORIA)
+        player.entities:gotoAndTrigger('Arnau', { eventId = 693 })
+        player:gotoZone(xi.zone.GHELSBA_OUTPOST)
+
+        -- This battlefield is in the same zone. Entry must dismiss the existing trust.
+        withTrusts(xi.magic.spell.SHANTOTTO)
+        player.bcnm:enter('Hut_Door', xi.battlefield.id.SAVE_THE_CHILDREN)
+        xi.test.world:skipTime(1)
+        local entity = GetPlayerByID(player:getID())
+        assert(entity:getBattlefield(), 'the player did not enter the battlefield')
+        assert(entity:hasStatusEffect(xi.effect.BATTLEFIELD), 'the battlefield status is missing')
+        assert(trustCount() == 0, 'the trust survived battlefield entry')
+
+        -- The battlefield normally allows trusts. Zenith must refuse the summon.
+        assert(canCast(xi.magic.spell.NAJI) == xi.msg.basic.TRUST_NO_CAST_TRUST)
+        assert(player:getCharVar('[TRUST]Cooldown1') == 0)
+        assert(player:getCharVar('[TRUST]Cooldown2') == 0)
+
+        player.bcnm:killMobs()
+        player.bcnm:expectWin({ finishOption = 2 })
+        xi.test.world:skipTime(121)
+        assert(not entity:getBattlefield(), 'the player did not leave the battlefield')
+        assert(not entity:hasStatusEffect(xi.effect.BATTLEFIELD), 'the battlefield status was not removed')
+        assert(canCast(xi.magic.spell.NAJI) == 0, 'trust summoning remained blocked after leaving')
+    end)
+
+    it('blocks trust summoning while assigned to an instance', function()
+        player:gotoZone(xi.zone.ALZADAAL_UNDERSEA_RUINS)
+        player:createInstance(7702)
+        xi.test.world:tick(xi.tick.TIME)
+
+        local entity = GetPlayerByID(player:getID())
+        assert(entity:getInstance(), 'the instance was not created')
+        assert(canCast(xi.magic.spell.NAJI) == xi.msg.basic.TRUST_NO_CAST_TRUST)
+        assert(player:getCharVar('[TRUST]Cooldown1') == 0)
+        assert(player:getCharVar('[TRUST]Cooldown2') == 0)
     end)
 
     it('starts the slot 1 cooldown when a trust is called #trusts', function()
