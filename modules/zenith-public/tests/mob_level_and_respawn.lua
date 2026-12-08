@@ -3,25 +3,27 @@
 -- LSB takes a zone mob's level range and respawn time from data/zones/<zone>/mobs.yaml. The module
 -- re-rolls the level from its own range on every spawn (SPAWN listener) and sets its own respawn time
 -- on mobs that are up at zone init. Spot checks, picked where the yaml and the module do not overlap:
---   level:   Orcish_Beastrider (Batallia Downs)  yaml 30-31,        module 33-36
---            Goblin_Smithy (Sauromugue Champaign) yaml 26-27 / 31-32, module 33-36
---            Young_Quadav (Palborough Mines)    yaml 3-5,          module 14-18
---   respawn: Wild_Rabbit (West Ronfaure)        yaml 60s,          module 300s
---            Ghelsba_Pugil (Ghelsba Outpost)    yaml 300s,         module 480s
+--   level:   Goblin_Bounty_Hunter (Batallia Downs) yaml 30-36,  module 24-27
+--            Fume_Lizard (Dangruf Wadi)            yaml 87-89,  module 26-29 (GoV page 4 relies on it)
+--            Colliery_Bat (Zeruhn Mines)           yaml 75-77,  module 20-23
+--   respawn: Wild_Rabbit (West Ronfaure)           yaml 60s,    module 240s
+--            Ghelsba_Pugil (Ghelsba Outpost)       yaml 300s,   module 480s
+-- When the module's table changes, pick cases whose module range does not overlap any yaml spawn
+-- of that mob, or the level case passes without the module.
 -- The respawn cases kill a mob that has been up since zone init. They do not respawn() it first: a
 -- mob respawned away from its roam region walks home and is despawned with a fixed 60s timer.
 
 describe('Zenith mob level and respawn', function()
     local levelCases =
     {
-        { zone = xi.zone.BATALLIA_DOWNS,       name = 'Orcish_Beastrider', min = 33, max = 36 },
-        { zone = xi.zone.SAUROMUGUE_CHAMPAIGN, name = 'Goblin_Smithy',     min = 33, max = 36 },
-        { zone = xi.zone.PALBOROUGH_MINES,     name = 'Young_Quadav',      min = 14, max = 18 },
+        { zone = xi.zone.BATALLIA_DOWNS, name = 'Goblin_Bounty_Hunter', min = 24, max = 27 },
+        { zone = xi.zone.DANGRUF_WADI,   name = 'Fume_Lizard',          min = 26, max = 29 },
+        { zone = xi.zone.ZERUHN_MINES,   name = 'Colliery_Bat',         min = 20, max = 23 },
     }
 
     local respawnCases =
     {
-        { zone = xi.zone.WEST_RONFAURE,   name = 'Wild_Rabbit',   respawn = 300 },
+        { zone = xi.zone.WEST_RONFAURE,   name = 'Wild_Rabbit',   respawn = 240 },
         { zone = xi.zone.GHELSBA_OUTPOST, name = 'Ghelsba_Pugil', respawn = 480 },
     }
 

@@ -147,9 +147,10 @@ describe('Zenith trust overrides #trusts', function()
             { 75, 15, 26, 10, 10, 10 },
         }) do
             local level = row[1]
-            -- Yagudo base ACC uses WAR Great Axe (rank A+); EVA uses WAR Evasion (rank C).
-            local baseAcc = player:getMaxSkillLevel(level, xi.job.WAR, xi.skill.GREAT_AXE)
-            local baseEva = player:getMaxSkillLevel(level, xi.job.WAR, xi.skill.EVASION)
+            -- Gessho's base ACC and EVA both follow rank C, the same values as WAR Evasion
+            -- (measured: 5 at 1, 83 at 29, 225 at 75), before the scripted growth below.
+            local baseAcc = player:getMaxSkillLevel(level, xi.job.WAR, xi.skill.EVASION)
+            local baseEva = baseAcc
 
             assertMods('GESSHO', level,
             {
@@ -304,10 +305,21 @@ describe('Zenith trust overrides #trusts', function()
                     local trust = summon(name, row[1])
                     player:setMaxHP(row[2])
                     player:setHP(row[2] - row[3])
-                    assert(player:getMaxHP() - player:getHP() == row[3], 'precondition: incorrect missing HP')
-                    if row[5] then
-                        trust:setMP(row[5])
+                    -- The HP_MISSING gambit reads health.maxhp, which setMaxHP sets and getBaseHP returns.
+                    -- getMaxHP returns the modified max, which at 50 and 75 is higher than the base.
+                    local missing = player:getBaseHP() - player:getHP()
+                    assert(missing == row[3], string.format('precondition: %d HP missing, expected %d', missing, row[3]))
+
+                    -- The rows sit one HP or a few MP from a threshold, and the Trust regains MP (and the
+                    -- player can lose HP) before its first gambit tick, so hold both until it casts
+                    local function holdState()
+                        player:setHP(row[2] - row[3])
+                        if row[5] then
+                            trust:setMP(row[5])
+                        end
                     end
+
+                    holdState()
 
                     local firstCure
                     trust:addListener('MAGIC_START', 'ZENITH_TEST_CURE', function(caster, target, spell)
@@ -328,6 +340,7 @@ describe('Zenith trust overrides #trusts', function()
                             break
                         end
 
+                        holdState()
                         xi.test.world:skipTime(1)
                     end
 

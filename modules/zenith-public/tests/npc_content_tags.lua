@@ -2,20 +2,23 @@
 --
 -- With RESTRICT_CONTENT on, the engine gates an NPC whose yaml `content:` expansion is off when its
 -- zone loads: it moves the NPC to 0, 0, 0, sets it DISAPPEAR and marks it content-disabled, and the
--- server then ignores anyone who talks to it (0x01a_action.cpp). The overlays re-tag 28 NPCs:
--- Guild Point NPCs from rotz to cop, Crafter Point NPCs from rov to soa, and Trust NPCs and
--- Explorer Moogles to none, so those are never gated.
+-- server then ignores anyone who talks to it (0x01a_action.cpp). The overlays tag Trust NPCs and
+-- Explorer Moogles none, so those are never gated, and give an expansion tag to NPCs LSB leaves
+-- untagged or tags differently (Nhobi Zalkia rotz, the Metalworks relic rotz, Mystic Retriever
+-- rov instead of soa). Guild Point NPCs keep LSB's rotz and Crafter Point NPCs LSB's rov: the
+-- overlays moved them to cop and soa first, and went back to LSB's tags on 2026-11-30.
 --
 -- A zone loads once per run, when a player first enters it, so each gate case turns its gates on
 -- and then enters its zone for the first time. Module tests run before LSB's, no other module test
 -- enters Selbina, Windurst Woods or Metalworks, and in each of those zones the gates turned off
 -- hide only NPCs that no test uses. A precondition fails the case if its zone was loaded earlier.
 --
--- Without the overlays, the Selbina Explorer Moogle and the five Windurst Woods NPCs are gated, and
--- Lorena still shows in Metalworks with Chains of Promathia off. The talk checks also fail against
--- the Lua module these overlays replaced, which moved gated NPCs back into view but could not make
--- them answer. The last case pins every overlay id to the NPC it was written for, so an LSB
--- renumbering fails here instead of re-tagging another NPC; it passes with or without the overlays.
+-- Without the overlays, the Selbina Explorer Moogle and Wetata are gated, and Nhobi Zalkia, Mystic
+-- Retriever and the Metalworks relic stay in view. The Guild Point and Crafter Point checks pass
+-- either way; they pin the 2026-11-30 decision. The talk checks also fail against the Lua module
+-- these overlays replaced, which moved gated NPCs back into view but could not make them answer.
+-- The last case pins every overlay id to the NPC it was written for, so an LSB renumbering fails
+-- here instead of re-tagging another NPC; it passes with or without the overlays.
 
 describe('Zenith NPC content tags', function()
     -- Every content tag that has an ENABLE_ setting (data/enums/content.yaml)
@@ -79,6 +82,16 @@ describe('Zenith NPC content tags', function()
         return nil
     end
 
+    -- Gated means moved to the origin with status DISAPPEAR
+    local function gatedProblem(npc)
+        if npc:getStatus() ~= xi.status.DISAPPEAR or not isAt(npc, 0, 0, 0) then
+            return string.format('%s (%d) was not gated: status %d at %.3f, %.3f, %.3f',
+                npc:getName(), npc:getID(), npc:getStatus(), npc:getXPos(), npc:getYPos(), npc:getZPos())
+        end
+
+        return nil
+    end
+
     it('lets the Selbina Explorer Moogle answer with Wings of the Goddess off', function()
         local player = enterGated(xi.zone.SELBINA, { 'WOTG' })
         player:setRank(5) -- the Zenith rank requirement for the teleport menu (explorer_moogle.lua)
@@ -91,25 +104,31 @@ describe('Zenith NPC content tags', function()
         player.entities:gotoAndTrigger(17793131, { eventId = 1135, finishOption = 0 })
     end)
 
-    it('shows the Windurst Woods Guild Point, Crafter Point and Trust NPCs with their LSB tags off', function()
+    it('shows the Windurst Woods Trust NPC and gates its RotZ and RoV NPCs with those tags off', function()
         -- 839: the Seekers of Adoulin opener (missions/soa/1_1_Rumors_from_the_West.lua)
         local player = enterGated(xi.zone.WINDURST_WOODS, { 'ROTZ', 'ROV', 'TRUST_QUESTS' }, 839)
 
-        local npcs =
-        {
-            { 17764583, 'Samigo-Pormigo',  -9.782, -5.249, -134.432 }, -- Guild Point: Bonecraft (LSB rotz)
-            { 17764584, 'Hauh_Colphioh',  -38.173, -1.25,  -113.679 }, -- Guild Point: Clothcraft (LSB rotz)
-            { 17764827, 'Tergil',          -1.61,  -5.25,  -133.81  }, -- Crafter Point: Bonecraft (LSB rov)
-            { 17764826, 'Julissois',      -34.74,  -1.25,  -122.74  }, -- Crafter Point: Clothcraft (LSB rov)
-            { 17764794, 'Wetata',         -23.825,  2.533,  -44.567 }, -- Trust (LSB trust_quests)
-        }
-
         local problems = {}
-        for _, row in ipairs(npcs) do
-            local problem = shownProblem(npcNamed(row[1], row[2]), row[3], row[4], row[5])
+        local function check(problem)
             if problem then
                 table.insert(problems, problem)
             end
+        end
+
+        check(shownProblem(npcNamed(17764794, 'Wetata'), -23.825, 2.533, -44.567)) -- Trust (LSB trust_quests)
+
+        local gated =
+        {
+            { 17764464, 'Nhobi_Zalkia'     }, -- overlay rotz (LSB untagged)
+            { 17764795, 'Mystic_Retriever' }, -- overlay rov (LSB soa)
+            { 17764583, 'Samigo-Pormigo'   }, -- Guild Point: Bonecraft, rotz as in LSB
+            { 17764584, 'Hauh_Colphioh'    }, -- Guild Point: Clothcraft, rotz as in LSB
+            { 17764827, 'Tergil'           }, -- Crafter Point: Bonecraft, rov as in LSB
+            { 17764826, 'Julissois'        }, -- Crafter Point: Clothcraft, rov as in LSB
+        }
+
+        for _, row in ipairs(gated) do
+            check(gatedProblem(npcNamed(row[1], row[2])))
         end
 
         assert(#problems == 0, table.concat(problems, '; '))
@@ -118,13 +137,18 @@ describe('Zenith NPC content tags', function()
         player.entities:gotoAndTrigger(17764794, { eventId = 868, finishOption = 0 })
     end)
 
-    it('hides the Metalworks Guild Point NPC with Chains of Promathia off', function()
-        enterGated(xi.zone.METALWORKS, { 'COP' })
+    it('hides the Metalworks relic and Guild Point NPC with Rise of the Zilart off', function()
+        enterGated(xi.zone.METALWORKS, { 'ROTZ' })
 
-        local lorena = npcNamed(17748091, 'Lorena') -- Guild Point: Smithing (LSB rotz)
-        assert(lorena:getStatus() == xi.status.DISAPPEAR and isAt(lorena, 0, 0, 0),
-            string.format('Lorena (17748091) still shows with Chains of Promathia off: status %d at %.3f, %.3f, %.3f',
-                lorena:getStatus(), lorena:getXPos(), lorena:getYPos(), lorena:getZPos()))
+        local problems = {}
+        for _, row in ipairs({ { 17748096, 'relic' }, { 17748091, 'Lorena' } }) do -- relic: overlay rotz (LSB untagged); Lorena: Guild Point, rotz as in LSB
+            local problem = gatedProblem(npcNamed(row[1], row[2]))
+            if problem then
+                table.insert(problems, problem)
+            end
+        end
+
+        assert(#problems == 0, table.concat(problems, '; '))
     end)
 
     it('pins every overlay id to the NPC it re-tags', function()

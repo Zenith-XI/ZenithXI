@@ -2,12 +2,14 @@
 --
 -- Replaces the stock and prices of many NPC shops. A spot check of each way the module does it,
 -- through the real NPC trigger (or LSB's caller), reading the stock handed to xi.shop.*:
---   Pikini-Mikini (Mhaura), table-driven general shop: Eye Drops 1362 (base 2595), Dish of Salsa 306
+--   Pikini-Mikini (Mhaura), table-driven general shop: Eye Drops 700 (base 2595), Dish of Salsa 296
 --     (base 148), no Mhaura Waystone, Windurst fame.
---   Olwyn (Bastok Markets), table-driven nation shop: Ether 1658 (base 4786).
+--   Olwyn (Bastok Markets), table-driven nation shop: Ether 1775 (base 4786), Eye Drops 700 (base 2595).
 --   xi.shop.outpost, a whole-function override reached through xi.conquest.vendorOnEventFinish:
---     Ether 1575 (base 4832), pet food added, and rank-6 bonus wares such as Pineapple Juice 650.
---   Macchi Gazlitah (Ru'Lude Gardens), leveling Kid Mithra shop: no Refresh II, cheaper milk as it levels.
+--     Ether 1952 (base 4832), pet food added, and rank-6 bonus wares such as Pineapple Juice 650.
+--   Macchi Gazlitah (Ru'Lude Gardens), leveling Kid Mithra shop: no Refresh II, milk 500 / 400 / 250 by
+--     shop level (base 300 / 150 / 100).
+-- Prices are the raw stock values handed to xi.shop.*, before fame or rank adjustment.
 
 describe('Zenith vendor overrides', function()
     ---@type CClientEntityPair
@@ -45,8 +47,8 @@ describe('Zenith vendor overrides', function()
             player.entities:gotoAndTrigger('Pikini-Mikini')
 
             local stock = stockOf(shop, 'Pikini-Mikini')
-            assertPrice(stock, xi.item.FLASK_OF_EYE_DROPS, 1362, 'Eye Drops (base 2595)')
-            assertPrice(stock, xi.item.DISH_OF_SALSA, 306, 'Dish of Salsa (base 148)')
+            assertPrice(stock, xi.item.FLASK_OF_EYE_DROPS, 700, 'Eye Drops (base 2595)')
+            assertPrice(stock, xi.item.DISH_OF_SALSA, 296, 'Dish of Salsa (base 148)')
             assert(priceOf(stock, xi.item.MHAURA_WAYSTONE) == nil, 'Pikini-Mikini still sells the Mhaura Waystone')
             assert(shop.calls[1].args[3] == xi.fameArea.WINDURST, 'Pikini-Mikini\'s shop does not use Windurst fame')
         end)
@@ -67,8 +69,8 @@ describe('Zenith vendor overrides', function()
             player.entities:gotoAndTrigger('Olwyn')
 
             local stock = stockOf(shop, 'Olwyn')
-            assertPrice(stock, xi.item.ETHER, 1658, 'Ether (base 4786)')
-            assertPrice(stock, xi.item.FLASK_OF_EYE_DROPS, 1362, 'Eye Drops (base 2595)')
+            assertPrice(stock, xi.item.ETHER, 1775, 'Ether (base 4786)')
+            assertPrice(stock, xi.item.FLASK_OF_EYE_DROPS, 700, 'Eye Drops (base 2595)')
             assert(shop.calls[1].args[3] == xi.nation.BASTOK, 'Olwyn\'s shop is not a Bastok nation shop')
         end)
     end)
@@ -92,7 +94,7 @@ describe('Zenith vendor overrides', function()
 
             local stock = openOutpostShop()
 
-            assertPrice(stock, xi.item.ETHER, 1575, 'Ether (base 4832)')
+            assertPrice(stock, xi.item.ETHER, 1952, 'Ether (base 4832)')
             assertPrice(stock, xi.item.PET_FOOD_ALPHA_BISCUIT, 20, 'Pet Food Alpha Biscuit (base does not stock it)')
             assert(priceOf(stock, xi.item.BOTTLE_OF_PINEAPPLE_JUICE) == nil, 'rank 1 sees the rank 6 bonus wares')
         end)
@@ -103,7 +105,7 @@ describe('Zenith vendor overrides', function()
             local stock = openOutpostShop()
 
             assertPrice(stock, xi.item.BOTTLE_OF_PINEAPPLE_JUICE, 650, 'Pineapple Juice at rank 6')
-            assertPrice(stock, xi.item.PET_FOOD_EPSILON_BISCUIT, 1160, 'Pet Food Epsilon Biscuit at rank 6')
+            assertPrice(stock, xi.item.PET_FOOD_EPSILON_BISCUIT, 850, 'Pet Food Epsilon Biscuit at rank 6')
         end)
     end)
 
@@ -145,9 +147,12 @@ describe('Zenith vendor overrides', function()
             assert(onSale[xi.item.SCROLL_OF_REFRESH_II] == nil, 'Refresh II is still for sale')
         end)
 
-        it('keeps the cheaper milk as the shop levels up', function()
-            assert(stockAtLevel(1)[xi.item.JUG_OF_ULEGUERAND_MILK] == 300, 'level 1 milk price')
-            assert(stockAtLevel(3)[xi.item.JUG_OF_ULEGUERAND_MILK] == 100, 'level 3 milk price')
+        it('sells milk at the Zenith price for each shop level', function()
+            local level1 = stockAtLevel(1)[xi.item.JUG_OF_ULEGUERAND_MILK]
+            local level3 = stockAtLevel(3)[xi.item.JUG_OF_ULEGUERAND_MILK]
+
+            assert(level1 == 500, string.format('level 1 milk: expected 500 (base 300), got %s', tostring(level1)))
+            assert(level3 == 250, string.format('level 3 milk: expected 250 (base 100), got %s', tostring(level3)))
         end)
     end)
 end)

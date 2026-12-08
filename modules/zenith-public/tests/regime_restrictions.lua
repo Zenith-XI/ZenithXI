@@ -159,7 +159,9 @@ describe('Zenith regime restrictions', function()
             end
         end
 
-        it('blocks Sublimation and allows Refresh III to replace Field Support Refresh', function()
+        -- The patch lets a tier 3 Refresh replace Field Support Refresh, but Refresh III (894) is
+        -- commented out of LSB's spell_list.sql, so no server can cast it and this case does not try.
+        it('blocks Sublimation while Field Support Refresh is up', function()
             local entity = GetPlayerByID(player:getID())
             entity:addStatusEffect(xi.effect.SUBLIMATION_ACTIVATED, { duration = 7200, origin = entity, tick = 3 })
             assert(entity:hasStatusEffect(xi.effect.SUBLIMATION_ACTIVATED), 'precondition: Sublimation active')
@@ -176,11 +178,6 @@ describe('Zenith regime restrictions', function()
             assert(msg == xi.msg.basic.JA_NO_EFFECT_2, 'Sublimation should report no effect')
             assert(not entity:hasStatusEffect(xi.effect.SUBLIMATION_ACTIVATED), 'Sublimation should be blocked')
             assert(entity:getStatusEffect(xi.effect.REFRESH):getSubPower() == 1, 'book Refresh should remain')
-            cast(entity, 'white', 'refresh_iii')
-            local effect = entity:getStatusEffect(xi.effect.REFRESH)
-            assert(effect and effect:getTier() == 3 and effect:getSubPower() == 0 and effect:getPower() > 1, 'Refresh III should replace book Refresh')
-            cast(entity, 'white', 'refresh')
-            assert(entity:getStatusEffect(xi.effect.REFRESH):getTier() == 1, 'ordinary Refresh overwrite behavior should remain unchanged')
         end)
     end)
 

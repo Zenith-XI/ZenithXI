@@ -442,10 +442,15 @@ describe('Zenith trust skill eligibility #trusts', function()
             end
         end)
 
-        it('gives Naji no fallback before Burning Blade', function()
-            local used = observeTpSkills('NAJI', 5, 1, 15)
+        -- add_weaponskills_trusts.sql gives Naji Fast Blade (4223d55fd0). It is an ordinary sword weaponskill
+        -- for him, not an entry in trust_tp_skills.lua's fallbacks, so it stays once Burning Blade opens.
+        it('gives Naji Fast Blade as his only TP skill at level 5', function()
+            local used = observeTpSkills('NAJI', 5, 4, 40)
 
-            assert(#used == 0, string.format('a level 5 Naji used TP skills %s; he has no fallback', describeUsed(used)))
+            assert(#used >= 1, 'a level 5 Naji used no TP skill (add_weaponskills_trusts.sql gives him Fast Blade)')
+            for _, id in ipairs(used) do
+                assert(id == weaponskill.FAST_BLADE, string.format('a level 5 Naji used %s, expected only Fast Blade', describeUsed(used)))
+            end
         end)
 
         -- Valaineral's list is Circle Blade (sword 150), Savage Blade (240), Sanguine Blade (300) and Uriel Blade,
