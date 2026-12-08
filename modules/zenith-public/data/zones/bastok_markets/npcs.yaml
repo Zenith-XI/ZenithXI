@@ -17,3 +17,7 @@ npcs:
     content: rotz
   17739947: # Artisan Moogle
     content: none
+
+  # Equipment merchants introduced in July 2011 (intentionally disabled).
+  17739803: # Balthilda
+    content: tvr

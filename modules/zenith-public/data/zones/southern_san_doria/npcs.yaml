@@ -24,3 +24,9 @@ npcs:
     content: none
   17719986: # Mystic Retriever
     content: rov
+
+  # Equipment merchants introduced in July 2011 (intentionally disabled).
+  17719352: # Capucine
+    content: tvr
+  17719389: # Victoire
+    content: tvr
