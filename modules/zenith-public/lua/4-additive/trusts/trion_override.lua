@@ -31,8 +31,8 @@ m:addOverride('xi.actions.spells.trust.trion.onMobSpawn', function(trust)
 
     trust:setMod(xi.mod.SHIELD_MASTERY_TP, shieldMasteryPower)
     trust:setMod(xi.mod.SHIELDBLOCKRATE, 20)
-    trust:addMod(xi.mod.SPELLINTERRUPT, 30)
-    trust:addMod(xi.mod.FASTCAST, 30)
+    trust:addMod(xi.mod.SPELLINTERRUPT, 15)
+    trust:addMod(xi.mod.FASTCAST, 15)
     trust:addMod(xi.mod.ENMITY, math.min(15, math.max(0, math.floor((trust:getMainLvl() - 15) / 15) * 5))) -- +5 enmity every 15 levels. Cap: 15
     trust:addMod(xi.mod.DMG, -500) -- Damage Taken -5%
     trust:addMod(xi.mod.HPP, 10)

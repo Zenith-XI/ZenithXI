@@ -1,6 +1,6 @@
 -- ZenithXI !outpost command (modules/zenith-public/lua/4-additive/commands/outpost.lua).
 --
--- A Zenith command (GM level 1) that LSB does not have: add / reset / check a player's outpost
+-- A Zenith command (GM level 3, set by 2-base/gm_command_permissions.lua) that LSB does not have: add / reset / check a player's outpost
 -- teleport unlocks per nation. An outpost is bit (region + 5) of the nation's outpost teleport
 -- type, the same bit conquest.lua reads.
 -- reset calls target:clearTeleport(type[, bit]), a binding added by cpp/clear_teleport_binding.cpp.
@@ -146,7 +146,7 @@ describe('Zenith outpost command', function()
         end
 
         player = xi.test.world:spawnPlayer({ zone = xi.zone.WEST_RONFAURE })
-        player:setGMLevel(1)
+        player:setGMLevel(3)
 
         for _, nationType in ipairs({ sandoria, bastok, windurst }) do
             for _, outpost in ipairs(outposts) do
@@ -159,10 +159,10 @@ describe('Zenith outpost command', function()
         _G.CBaseEntity.clearTeleport = realClearTeleport
     end)
 
-    it('is registered as a GM level 1 command', function()
+    it('is registered as a GM level 3 command', function()
         local cmd = xi.commands.outpost
         assert(cmd and cmd.cmdprops, 'the !outpost command is not registered')
-        assert(cmd.cmdprops.permission == 1, string.format('!outpost permission: expected 1, got %s', tostring(cmd.cmdprops.permission)))
+        assert(cmd.cmdprops.permission == 3, string.format('!outpost permission: expected 3 (gm_command_permissions.lua), got %s', tostring(cmd.cmdprops.permission)))
     end)
 
     it('unlocks one outpost for one nation', function()
