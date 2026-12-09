@@ -165,7 +165,7 @@ describe('Zenith treasure caskets', function()
         it('gives every entry an item ID', function()
             for zoneId, zoneLoot in pairs(xi.casket_loot.casketItems) do
                 for key, entries in pairs(zoneLoot) do
-                    if key ~= 'regionalItems' then
+                    if key ~= 'regionalItems' and type(entries) == 'table' then
                         for i, entry in ipairs(entries) do
                             assert(entry.itemId ~= nil, string.format('zone %d %s entry %d has a nil itemId', zoneId, key, i))
                         end
@@ -180,6 +180,203 @@ describe('Zenith treasure caskets', function()
 
             assert(hasItem(ranguemont, xi.item.LEATHER_POUCH), 'Ranguemont Pass items lost Leather Pouch')
             assert(hasItem(yuhtunga, xi.item.COEURL_WHISKER), 'Yuhtunga Jungle items lost Coeurl Whisker')
+        end)
+
+        it('uses the approved regional minimum levels for all 60 zones', function()
+            local expected =
+            {
+                [xi.zone.WEST_RONFAURE] = 1,
+                [xi.zone.EAST_RONFAURE] = 1,
+                [xi.zone.LA_THEINE_PLATEAU] = 1,
+                [xi.zone.VALKURM_DUNES] = 1,
+                [xi.zone.JUGNER_FOREST] = 1,
+                [xi.zone.BATALLIA_DOWNS] = 1,
+                [xi.zone.NORTH_GUSTABERG] = 1,
+                [xi.zone.SOUTH_GUSTABERG] = 1,
+                [xi.zone.KONSCHTAT_HIGHLANDS] = 1,
+                [xi.zone.PASHHOW_MARSHLANDS] = 1,
+                [xi.zone.ROLANBERRY_FIELDS] = 1,
+                [xi.zone.BEAUCEDINE_GLACIER] = 1,
+                [xi.zone.XARCABARD] = 1,
+                [xi.zone.CAPE_TERIGGAN] = 62,
+                [xi.zone.EASTERN_ALTEPA_DESERT] = 1,
+                [xi.zone.QUICKSAND_CAVES] = 55,
+                [xi.zone.WEST_SARUTABARUTA] = 1,
+                [xi.zone.EAST_SARUTABARUTA] = 1,
+                [xi.zone.TAHRONGI_CANYON] = 1,
+                [xi.zone.BUBURIMU_PENINSULA] = 1,
+                [xi.zone.MERIPHATAUD_MOUNTAINS] = 1,
+                [xi.zone.SAUROMUGUE_CHAMPAIGN] = 1,
+                [xi.zone.THE_SANCTUARY_OF_ZITAH] = 38,
+                [xi.zone.ROMAEVE] = 1,
+                [xi.zone.YUHTUNGA_JUNGLE] = 1,
+                [xi.zone.YHOATOR_JUNGLE] = 35,
+                [xi.zone.WESTERN_ALTEPA_DESERT] = 1,
+                [xi.zone.QUFIM_ISLAND] = 26,
+                [xi.zone.BEHEMOTHS_DOMINION] = 1,
+                [xi.zone.VALLEY_OF_SORROWS] = 1,
+                [xi.zone.RUAUN_GARDENS] = 1,
+                [xi.zone.THE_BOYAHDA_TREE] = 62,
+                [xi.zone.MIDDLE_DELKFUTTS_TOWER] = 25,
+                [xi.zone.UPPER_DELKFUTTS_TOWER] = 64,
+                [xi.zone.TEMPLE_OF_UGGALEPIH] = 56,
+                [xi.zone.DEN_OF_RANCOR] = 64,
+                [xi.zone.RANGUEMONT_PASS] = 27,
+                [xi.zone.BOSTAUNIEUX_OUBLIETTE] = 60,
+                [xi.zone.TORAIMARAI_CANAL] = 60,
+                [xi.zone.ZERUHN_MINES] = 18,
+                [xi.zone.KORROLOKA_TUNNEL] = 22,
+                [xi.zone.KUFTAL_TUNNEL] = 65,
+                [xi.zone.SEA_SERPENT_GROTTO] = 66,
+                [xi.zone.VELUGANNON_PALACE] = 1,
+                [xi.zone.THE_SHRINE_OF_RUAVITAU] = 1,
+                [xi.zone.LOWER_DELKFUTTS_TOWER] = 25,
+                [xi.zone.KING_RANPERRES_TOMB] = 62,
+                [xi.zone.DANGRUF_WADI] = 20,
+                [xi.zone.INNER_HORUTOTO_RUINS] = 10,
+                [xi.zone.ORDELLES_CAVES] = 20,
+                [xi.zone.OUTER_HORUTOTO_RUINS] = 22,
+                [xi.zone.THE_ELDIEME_NECROPOLIS] = 55,
+                [xi.zone.GUSGEN_MINES] = 37,
+                [xi.zone.CRAWLERS_NEST] = 43,
+                [xi.zone.MAZE_OF_SHAKHRAMI] = 20,
+                [xi.zone.GARLAIGE_CITADEL] = 56,
+                [xi.zone.FEIYIN] = 52,
+                [xi.zone.IFRITS_CAULDRON] = 61,
+                [xi.zone.GUSTAV_TUNNEL] = 65,
+                [xi.zone.LABYRINTH_OF_ONZOZO] = 69,
+            }
+            local count = 0
+            for zoneId, minimum in pairs(expected) do
+                local loot = xi.casket_loot.casketItems[zoneId]
+                assert(loot and loot.regionalItems, string.format('missing regional loot for zone %d', zoneId))
+                assert((loot.regionalMinLevel or 1) == minimum, string.format('incorrect regional minimum for zone %d', zoneId))
+                count = count + 1
+            end
+
+            assert(count == 60)
+            for zoneId, loot in pairs(xi.casket_loot.casketItems) do
+                if loot.regionalItems then
+                    assert(expected[zoneId], string.format('unreviewed regional loot for zone %d', zoneId))
+                end
+            end
+        end)
+
+        describe('regional minimum level', function()
+            local zoneLoot
+            local originalMinLevel
+            local originalItems
+            local originalItemsLow
+            local originalItemsHi
+
+            before_each(function()
+                zoneLoot = xi.casket_loot.casketItems[xi.zone.WEST_RONFAURE]
+                originalMinLevel = zoneLoot.regionalMinLevel
+                originalItems = zoneLoot.items
+                originalItemsLow = zoneLoot.itemsLow
+                originalItemsHi = zoneLoot.itemsHi
+                zoneLoot.regionalMinLevel = 8
+            end)
+
+            after_each(function()
+                zoneLoot.regionalMinLevel = originalMinLevel
+                zoneLoot.items = originalItems
+                zoneLoot.itemsLow = originalItemsLow
+                zoneLoot.itemsHi = originalItemsHi
+            end)
+
+            local function spawnAtLevel(level, blue)
+                if blue then
+                    rollHigh()
+                else
+                    rollLow()
+                end
+
+                local existing = {}
+                for _, casket in ipairs(spawnedCaskets()) do
+                    existing[casket:getID()] = true
+                end
+
+                dropCasket()
+                for _, casket in ipairs(spawnedCaskets()) do
+                    if not existing[casket:getID()] then
+                        casket:setLocalVar('[caskets]MOBLVL', level)
+                        return casket
+                    end
+                end
+
+                error('precondition: no casket spawned')
+            end
+
+            local function trigger(casket)
+                xi.caskets.onTrigger(GetPlayerByID(player:getID()), casket)
+            end
+
+            local function forceFourItems()
+                stub('utils.randomEntry', function(entries)
+                    -- The first entry of the item-count table is 1; select its second entry (4).
+                    -- The regional table in West Ronfaure has only one entry.
+                    return entries[2] or entries[1]
+                end)
+
+                stub('xi.itemUtils.pickItemRandom', function(entries)
+                    return entries[1].itemId
+                end)
+            end
+
+            it('fills all four ordinary slots below the threshold and does not reroll', function()
+                local casket = spawnAtLevel(7)
+                forceFourItems()
+                trigger(casket)
+                for i = 1, 4 do
+                    assert(casket:getLocalVar('[caskets]ITEM' .. i) == zoneLoot.items[1].itemId)
+                end
+
+                assert(casket:getLocalVar('[caskets]ITEMS_SET') == 1)
+                casket:setLocalVar('[caskets]ITEM1', xi.item.MAPLE_LOG)
+                trigger(casket)
+                assert(casket:getLocalVar('[caskets]ITEM1') == xi.item.MAPLE_LOG, 'existing loot was rerolled')
+            end)
+
+            for _, level in ipairs({ 8, 9 }) do
+                it(string.format('allows regional loot at monster level %d', level), function()
+                    local casket = spawnAtLevel(level)
+                    forceFourItems()
+                    trigger(casket)
+                    assert(casket:getLocalVar('[caskets]ITEM1') == zoneLoot.regionalItems[1])
+                end)
+            end
+
+            it('retains regional loot without a threshold', function()
+                zoneLoot.regionalMinLevel = nil
+                local casket = spawnAtLevel(1)
+                forceFourItems()
+                trigger(casket)
+                assert(casket:getLocalVar('[caskets]ITEM1') == zoneLoot.regionalItems[1])
+            end)
+
+            it('uses the low and high ordinary tables on either side of level 50', function()
+                zoneLoot.regionalMinLevel = 60
+                zoneLoot.items = nil
+                zoneLoot.itemsLow = { { itemId = xi.item.RABBIT_HIDE, weight = 1 } }
+                zoneLoot.itemsHi = { { itemId = xi.item.MAPLE_LOG, weight = 1 } }
+                local low = spawnAtLevel(50)
+                local high = spawnAtLevel(51)
+                assert(low:getID() ~= high:getID(), 'precondition: expected two caskets')
+                forceFourItems()
+                trigger(low)
+                trigger(high)
+                assert(low:getLocalVar('[caskets]ITEM1') == xi.item.RABBIT_HIDE)
+                assert(high:getLocalVar('[caskets]ITEM1') == xi.item.MAPLE_LOG)
+            end)
+
+            it('does not generate ordinary items for blue caskets', function()
+                local casket = spawnAtLevel(1, true)
+                trigger(casket)
+                assert(casket:getLocalVar('[caskets]ITEMS_SET') == 1)
+                assert(casket:getLocalVar('[caskets]ITEM1') == 0)
+                assert(casket:getLocalVar('[caskets]TEMP1') ~= 0)
+            end)
         end)
 
         -- The real path: opening a blue casket rolls its contents from xi.casket_loot.casketItems.
