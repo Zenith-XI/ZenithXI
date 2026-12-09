@@ -34,7 +34,7 @@ local contentPhase =
 -- CURRENT CONTENT PHASE SETTING
 -- Change this value to control which BCNM content is available
 -----------------------------------
-local currentContentPhase = contentPhase.rotzEarly
+local currentContentPhase = contentPhase.baseGame
 
 -----------------------------------
 -- Orb Phase Requirements
