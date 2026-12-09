@@ -1,6 +1,8 @@
 # ZENITHDEV-287: monster content tag audit (Zenith All Tagged Monsters Review).
 # none lifts the expansion gate; rotz/cop/toau moves the template to that expansion.
 
+# Restore level-derived HP for Locus mobs with Zenith level overrides.
+
 templates:
   Ankou:
     content: none
@@ -13,27 +15,51 @@ templates:
 
   Locus_Armet_Beetle:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Cutlass_Scorpion:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Dire_Bat:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Hati:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Lemures:
     content: none
 
   Locus_Spartoi_Sorcerer:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Spartoi_Warrior:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Thousand_Eyes:
     content: none
+    attributes:
+      stats:
+        hp: 0
 
   Locus_Tomb_Worm:
     content: none
+    attributes:
+      stats:
+        hp: 0
