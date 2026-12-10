@@ -2,6 +2,8 @@
 -- Treasure Casket Loot Module
 --
 -- This module overrides the loot table for treasure caskets.
+-- Optional regionalMinLevel sets the minimum originating monster level for regional rewards.
+-- Omit it to retain the base regional reward behavior.
 -- -----------------------------------
 
 require('modules/module_utils')
@@ -944,6 +946,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.CAPE_TERIGGAN] =
         {
+            regionalMinLevel = 62,
             regionalItems = { xi.item.SIROCCO_AXE },
             temps =
             {
@@ -1083,6 +1086,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.QUICKSAND_CAVES] =
         {
+            regionalMinLevel = 55,
             regionalItems = { xi.item.TANNERS_TORQUE },
             temps =
             {
@@ -1580,6 +1584,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.THE_SANCTUARY_OF_ZITAH] =
         {
+            regionalMinLevel = 38,
             regionalItems = { xi.item.ROSSIGNOL },
             temps =
             {
@@ -1791,6 +1796,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.YHOATOR_JUNGLE] =
         {
+            regionalMinLevel = 35,
             regionalItems = { xi.item.BELUGA },
             temps =
             {
@@ -1931,6 +1937,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.QUFIM_ISLAND] =
         {
+            regionalMinLevel = 26,
             regionalItems = { xi.item.CUSTODES },
             temps =
             {
@@ -2217,6 +2224,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.THE_BOYAHDA_TREE] =
         {
+            regionalMinLevel = 62,
             regionalItems = { xi.item.DRAGONKIN_EARRING, xi.item.CARVERS_TORQUE },
             temps =
             {
@@ -2277,6 +2285,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.MIDDLE_DELKFUTTS_TOWER] =
         {
+            regionalMinLevel = 25,
             regionalItems = { xi.item.REBEL_EARRING },
             temps =
             {
@@ -2349,6 +2358,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.UPPER_DELKFUTTS_TOWER] =
         {
+            regionalMinLevel = 64,
             regionalItems = { xi.item.POTESTAS_BOMBLET },
             temps =
             {
@@ -2420,6 +2430,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.TEMPLE_OF_UGGALEPIH] =
         {
+            regionalMinLevel = 56,
             regionalItems = { xi.item.BONEWORKERS_TORQUE },
             temps =
             {
@@ -2489,6 +2500,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.DEN_OF_RANCOR] =
         {
+            regionalMinLevel = 64,
             regionalItems = { xi.item.GOLDSMITHS_TORQUE, xi.item.RANCOROUS_MANTLE },
             temps =
             {
@@ -2550,6 +2562,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.RANGUEMONT_PASS] =
         {
+            regionalMinLevel = 27,
             regionalItems = { xi.item.GRAPEVINE_CAPE },
             temps =
             {
@@ -2621,6 +2634,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.BOSTAUNIEUX_OUBLIETTE] =
         {
+            regionalMinLevel = 60,
             regionalItems = { xi.item.MELACO_MITTENS },
             temps =
             {
@@ -2682,6 +2696,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.TORAIMARAI_CANAL] =
         {
+            regionalMinLevel = 60,
             regionalItems = { xi.item.BOND_CAPE },
             temps =
             {
@@ -2743,6 +2758,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.ZERUHN_MINES] =
         {
+            regionalMinLevel = 18,
             regionalItems = { xi.item.PROUESSE_RING },
             tempsLow =
             {
@@ -2883,6 +2899,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.KORROLOKA_TUNNEL] =
         {
+            regionalMinLevel = 22,
             regionalItems = { xi.item.BRACHYURA_EARRING },
             tempsLow =
             {
@@ -3023,7 +3040,9 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.KUFTAL_TUNNEL] =
         {
-            regionalItems = { xi.item.WIZZAN_GRIP },
+            regionalMinLevel = 65,
+            -- regionalItems = { xi.item.WIZZAN_GRIP }, -- TODO: Restore with TOAU
+            regionalItems = { xi.item.VILE_ELIXIR },
             temps =
             {
                 { itemId = xi.item.HI_POTION_P3,                 weight = 900 },
@@ -3083,6 +3102,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.SEA_SERPENT_GROTTO] =
         {
+            regionalMinLevel = 66,
             regionalItems = { xi.item.MANA_AMPULLA },
             temps =
             {
@@ -3272,6 +3292,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.LOWER_DELKFUTTS_TOWER] =
         {
+            regionalMinLevel = 25,
             regionalItems = { xi.item.GIANTS_EARRING },
             temps =
             {
@@ -3344,6 +3365,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.KING_RANPERRES_TOMB] =
         {
+            regionalMinLevel = 62,
             regionalItems = { xi.item.CHOCOBO_TORQUE },
             tempsLow =
             {
@@ -3471,6 +3493,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.DANGRUF_WADI] =
         {
+            regionalMinLevel = 20,
             regionalItems = { xi.item.FIELD_ROPE },
             tempsLow =
             {
@@ -3609,6 +3632,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.INNER_HORUTOTO_RUINS] =
         {
+            regionalMinLevel = 10,
             regionalItems = { xi.item.NUMEN_STAFF },
             temps =
             {
@@ -3679,6 +3703,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.ORDELLES_CAVES] =
         {
+            regionalMinLevel = 20,
             regionalItems = { xi.item.CHOCOBO_ROPE },
             tempsLow =
             {
@@ -3821,6 +3846,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.OUTER_HORUTOTO_RUINS] =
         {
+            regionalMinLevel = 22,
             regionalItems = { xi.item.FISHERS_TORQUE },
             tempsLow =
             {
@@ -3959,7 +3985,9 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.THE_ELDIEME_NECROPOLIS] =
         {
-            regionalItems = { xi.item.OSSA_GRIP },
+            regionalMinLevel = 55,
+            -- regionalItems = { xi.item.OSSA_GRIP }, -- TODO: Restore with TOAU
+            regionalItems = { xi.item.HI_RERAISER },
             temps =
             {
                 { itemId = xi.item.HI_POTION_P1,                 weight = 800 },
@@ -4029,6 +4057,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.GUSGEN_MINES] =
         {
+            regionalMinLevel = 37,
             regionalItems = { xi.item.FIELD_TORQUE },
             tempsLow =
             {
@@ -4171,6 +4200,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.CRAWLERS_NEST] =
         {
+            regionalMinLevel = 43,
             regionalItems = { xi.item.COCOON_BAND },
             temps =
             {
@@ -4241,6 +4271,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.MAZE_OF_SHAKHRAMI] =
         {
+            regionalMinLevel = 20,
             regionalItems = { xi.item.FISHERS_ROPE },
             tempsLow =
             {
@@ -4382,6 +4413,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.GARLAIGE_CITADEL] =
         {
+            regionalMinLevel = 56,
             regionalItems = { xi.item.METASOMA_KATARS },
             temps =
             {
@@ -4452,6 +4484,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.FEIYIN] =
         {
+            regionalMinLevel = 52,
             regionalItems = { xi.item.DAGDAS_SHIELD },
             temps =
             {
@@ -4520,6 +4553,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.IFRITS_CAULDRON] =
         {
+            regionalMinLevel = 61,
             regionalItems = { xi.item.SMITHYS_TORQUE },
             temps =
             {
@@ -4581,6 +4615,7 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.GUSTAV_TUNNEL] =
         {
+            regionalMinLevel = 65,
             regionalItems = { xi.item.CULINARIANS_TORQUE, xi.item.LIMINUS_EARRING },
             temps =
             {
@@ -4641,7 +4676,9 @@ m:addOverride('xi.server.onServerStart', function()
         },
         [xi.zone.LABYRINTH_OF_ONZOZO] =
         {
-            regionalItems = { xi.item.FURTIVE_GRIP },
+            regionalMinLevel = 69,
+            -- regionalItems = { xi.item.FURTIVE_GRIP }, -- TODO: Restore with TOAU
+            regionalItems = { xi.item.VILE_ELIXIR },
             temps =
             {
                 { itemId = xi.item.HI_POTION_P3,                 weight = 900 },
@@ -4708,6 +4745,39 @@ m:addOverride('xi.server.onServerStart', function()
             },
         },
     }
+end)
+
+-- LSB generates loot when a player first opens the casket.
+-- To prevent regional rewards from replacing ordinary loot or leaving empty slots
+-- caskets below the minimum level generate only ordinary loot using the same item count odds.
+m:addOverride('xi.caskets.onTrigger', function(player, npc)
+    local zoneLoot = xi.casket_loot.casketItems[player:getZoneID()]
+    if
+        zoneLoot and
+        zoneLoot.regionalMinLevel and
+        npc:getLocalVar('[caskets]LOOT_TYPE') == 2 and -- Brown casket (ITEM)
+        npc:getLocalVar('[caskets]ITEMS_SET') == 0 and
+        player:getLeaderID() == npc:getLocalVar('[caskets]PARTYID')
+    then
+        local mobLevel = npc:getLocalVar('[caskets]MOBLVL')
+        if mobLevel < zoneLoot.regionalMinLevel then
+            -- Use the higher-level loot pool for monsters level 51 and above, matching LSB.
+            local drops = zoneLoot.items
+            if not drops then
+                drops = mobLevel > 50 and zoneLoot.itemsHi or zoneLoot.itemsLow
+            end
+
+            local itemCount = utils.randomEntry({ 1, 4, 1, 3, 1, 1, 2, 1, 3, 1, 2, 1 })
+            for i = 1, 4 do
+                local itemId = i <= itemCount and xi.itemUtils.pickItemRandom(drops) or 0
+                npc:setLocalVar('[caskets]ITEM' .. i, itemId)
+            end
+
+            npc:setLocalVar('[caskets]ITEMS_SET', 1)
+        end
+    end
+
+    super(player, npc)
 end)
 
 return m
