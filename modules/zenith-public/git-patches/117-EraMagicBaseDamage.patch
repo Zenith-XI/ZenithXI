@@ -1,26 +1,26 @@
 diff --git a/scripts/globals/spells/damage_spell.lua b/scripts/globals/spells/damage_spell.lua
-index d43562d683..796d43bb31 100644
 --- a/scripts/globals/spells/damage_spell.lua
 +++ b/scripts/globals/spells/damage_spell.lua
-@@ -337,33 +337,52 @@ xi.spells.damage.calculateBaseDamage = function(caster, target, spellId, spellGr
+@@ -337,11 +337,8 @@
      -----------------------------------
      -- STEP 1: baseSpellDamage (V)
      -----------------------------------
 +    -- Zenith: players keep the era V (vNPC), not the 2013 vPC.
      local baseSpellDamage = xi.spells.damage.pTable[spellId][column.NPC_POWER] -- (V) In Wiki.
- 
+-
 -    if useNewSystem then
 -        baseSpellDamage = xi.spells.damage.pTable[spellId][column.PC_POWER] -- vPC
 -    end
--
+ 
      -----------------------------------
      -- STEP 2: statDiffBonus (statDiff * M)
-     -----------------------------------
+@@ -349,21 +346,45 @@
      local statDiffBonus = 0 -- statDiff x appropriate multipliers.
      local statDiff      = caster:getStat(statUsed) - target:getStat(statUsed)
  
 -    -- New System
-+    -- Zenith: era dINT (old M/I curve) plus 25% of whatever the 2013 segmented curve adds on top.
++    -- Zenith: era dINT (old M/I curve) plus up to 25% of whatever the 2013 segmented curve adds on top.
++    -- The secondary contribution scales from 0% at level 10 to 25% at level 75.
 +    -- A negative dINT keeps the old penalty instead of the new system's clamp to 0.
      if useNewSystem then
 -        local mTable =
@@ -69,7 +69,20 @@ index d43562d683..796d43bb31 100644
 +                modernResult = modernResult + math.floor(utils.clamp(statDiff - mTable[i][1], 0, mTable[i][2]) * xi.spells.damage.pTable[spellId][column.INFLEXION_POINT + i])
 +            end
 +
-+            statDiffBonus = oldResult + math.floor(math.max(0, modernResult - oldResult) * 0.25)
++            local secondaryScale = 0.25 * utils.clamp((caster:getMainLvl() - 10) / 65, 0, 1)
++            statDiffBonus = oldResult + math.floor(math.max(0, modernResult - oldResult) * secondaryScale)
          end
  
      -- Old system
+@@ -1133,6 +1154,11 @@
+     local areaOfEffectResistance      = xi.spells.damage.calculateAreaOfEffectResistance(target, spell)
+     local actionTypeMultiplier        = xi.spells.damage.calculateSpellActionTypeMultiplier(caster)
+ 
++    -- Zenith: Increase player Divine Magic damage by 25%.
++    if caster:isPC() and skillType == xi.skill.DIVINE_MAGIC then
++        skillTypeMultiplier = skillTypeMultiplier * 1.25
++    end
++
+     -- Calculate finalDamage. It MUST be floored after EACH multiplication.
+     finalDamage = math.floor(spellDamage * multipleTargetReduction)
+     finalDamage = math.floor(finalDamage * elementalStaffBonus)
