@@ -21,8 +21,8 @@
 
 #include "0x05d_motion.h"
 
+#include "data/enums/msg_basic.h"
 #include "entities/char_entity.h"
-#include "enums/msg_basic.h"
 #include "items.h"
 #include "items/item_equipment.h"
 #include "lua/luautils.h"
@@ -56,7 +56,7 @@ void GP_CLI_COMMAND_MOTION::process(MapSession* PSession, CCharEntity* PChar) co
 {
     if (jailutils::InPrison(PChar))
     {
-        PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, MsgBasic::CannotUseInArea);
+        PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, xi::MsgBasic::CantBeUsedInArea);
         return;
     }
 
@@ -100,7 +100,17 @@ void GP_CLI_COMMAND_MOTION::process(MapSession* PSession, CCharEntity* PChar) co
         }
     }
 
-    PChar->loc.zone->PushPacket(PChar, CHAR_INRANGE_SELF, std::make_unique<GP_SERV_COMMAND_MOTIONMES>(PChar, this->UniqueNo, this->ActIndex, static_cast<xi::Emote>(this->Number), static_cast<xi::EmoteMode>(this->Mode), this->Param));
+    auto motionPacket = std::make_unique<GP_SERV_COMMAND_MOTIONMES>(PChar, this->UniqueNo, this->ActIndex, static_cast<xi::Emote>(this->Number), static_cast<xi::EmoteMode>(this->Mode), this->Param);
+
+    // Retail sends a failed /aim only to the player.
+    if (static_cast<xi::Emote>(this->Number) == xi::Emote::Aim && motionPacket->getParam() == 65535)
+    {
+        PChar->pushPacket(std::move(motionPacket));
+    }
+    else
+    {
+        PChar->loc.zone->PushPacket(PChar, CHAR_INRANGE_SELF, std::move(motionPacket));
+    }
 
     luautils::OnPlayerEmote(PChar, static_cast<xi::Emote>(this->Number));
 }

@@ -97,6 +97,7 @@ public:
     void AssignPartyRole(const std::string& MemberName, GP_CLI_COMMAND_GROUP_CHANGE2_CHANGEKIND role);
     void DisableSync();
     void SetSyncTarget(const std::string& MemberName, MsgStd message);
+    void SyncMember(CCharEntity* PChar);
     void RefreshSync();
     void SetPartyNumber(uint8 number);
     auto HasOnlyOneMember() const -> bool;
@@ -136,6 +137,7 @@ private:
     void SetLeader(const std::string& MemberName);          // set party leader
     void SetQuarterMaster(const std::string& MemberName);   // set Quartermaster
     auto RemovePartyLeader(CBattleEntity* PEntity) -> bool; // attempt to remove the leader of the party. Returns false if party is disbanded or otherwise invalid.
+    void DetachFromAlliance();
     auto GetPartyInfo() const -> std::vector<partyInfo_t>;
     void RefreshFlags(std::vector<partyInfo_t>&);
 };

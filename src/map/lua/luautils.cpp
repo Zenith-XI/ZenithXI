@@ -90,8 +90,8 @@
 #include "data/datasets/zones/mobs/dataset.h"
 #include "data/datasets/zones/npcs/dataset.h"
 #include "data/enums/mob_mod.h"
+#include "data/enums/msg_basic.h"
 #include "data/loader.h"
-#include "enums/msg_basic.h"
 #include "fishingcontest.h"
 #include "instance.h"
 #include "ipc_client.h"
@@ -108,6 +108,7 @@
 #include "status_effect_container.h"
 #include "trade_container.h"
 #include "transports/elevator_handler.h"
+#include "transports/ship_handler.h"
 #include "weapon_skill.h"
 #include "zone.h"
 #include "zone_entities.h"
@@ -379,6 +380,7 @@ void init(IPP mapIPP, bool isRunningInCI)
     lua.set_function("SetTimeOffset", &luautils::SetTimeOffset);
     lua.set_function("RunElevator", &luautils::StartElevator);
     lua.set_function("GetElevatorState", &luautils::GetElevatorState);
+    lua.set_function("GetVoyageDeparture", &luautils::GetVoyageDeparture);
     lua.set_function("GetServerVariable", &luautils::GetServerVariable);
     lua.set_function("SetServerVariable", &luautils::SetServerVariable);
     lua.set_function("GetVolatileServerVariable", &luautils::GetVolatileServerVariable);
@@ -803,42 +805,42 @@ auto getSpellCachedFunction(CSpell* PSpell, std::string funcName) -> sol::functi
     std::string switchKey = "";
     switch (PSpell->getSpellGroup())
     {
-        case SPELLGROUP_WHITE:
+        case xi::SpellGroup::White:
         {
             switchKey = "white";
         }
         break;
-        case SPELLGROUP_BLACK:
+        case xi::SpellGroup::Black:
         {
             switchKey = "black";
         }
         break;
-        case SPELLGROUP_SONG:
+        case xi::SpellGroup::Song:
         {
             switchKey = "songs";
         }
         break;
-        case SPELLGROUP_NINJUTSU:
+        case xi::SpellGroup::Ninjutsu:
         {
             switchKey = "ninjutsu";
         }
         break;
-        case SPELLGROUP_SUMMONING:
+        case xi::SpellGroup::Summoning:
         {
             switchKey = "summoning";
         }
         break;
-        case SPELLGROUP_BLUE:
+        case xi::SpellGroup::Blue:
         {
             switchKey = "blue";
         }
         break;
-        case SPELLGROUP_GEOMANCY:
+        case xi::SpellGroup::Geomancy:
         {
             switchKey = "geomancy";
         }
         break;
-        case SPELLGROUP_TRUST:
+        case xi::SpellGroup::Trust:
         {
             switchKey = "trust";
         }
@@ -2661,7 +2663,7 @@ void OnGameIn(CCharEntity* PChar, bool zoning)
     // You can DC in the intro CS when logging in and your playtime is non-zero
     // However, in charCreate, it adds NEW_ADVENTURER title. so lets check that to determine if charCreate needs to be called
     // `xi.player.onGameIn` calls `xi.player.charCreate` when the 2nd param is true
-    bool needsFirstLogin = !charutils::hasTitle(PChar, 206); // 206 == xi.title.NEW_ADVENTURER
+    bool needsFirstLogin = !charutils::hasTitle(PChar, xi::Title::NewAdventurer);
 
     callGlobal<void>("xi.player.onGameIn", PChar, needsFirstLogin, zoning);
 }
@@ -3113,7 +3115,7 @@ void OnAdditionalEffect(CBattleEntity* PAttacker, CBattleEntity* PDefender, acti
     }
 
     Action->additionalEffect = result.get_type(0) == sol::type::number ? result.get<ActionProcAddEffect>(0) : ActionProcAddEffect::None;
-    Action->addEffectMessage = result.get_type(1) == sol::type::number ? result.get<MsgBasic>(1) : MsgBasic::None;
+    Action->addEffectMessage = result.get_type(1) == sol::type::number ? result.get<xi::MsgBasic>(1) : xi::MsgBasic::None;
     Action->addEffectParam   = result.get_type(2) == sol::type::number ? result.get<int32>(2) : 0;
 }
 
@@ -3140,7 +3142,7 @@ void OnSpikesDamage(CBattleEntity* PDefender, CBattleEntity* PAttacker, action_r
     }
 
     Action->spikesEffect  = result.get_type(0) == sol::type::number ? result.get<ActionReactKind>(0) : ActionReactKind::None;
-    Action->spikesMessage = result.get_type(1) == sol::type::number ? result.get<MsgBasic>(1) : MsgBasic::None;
+    Action->spikesMessage = result.get_type(1) == sol::type::number ? result.get<xi::MsgBasic>(1) : xi::MsgBasic::None;
     Action->spikesParam   = result.get_type(2) == sol::type::number ? result.get<int32>(2) : 0;
 }
 
@@ -3169,7 +3171,7 @@ auto additionalEffectAttack(CBattleEntity* PAttacker, CBattleEntity* PDefender, 
     }
 
     Action->additionalEffect = result.get_type(0) == sol::type::number ? result.get<ActionProcAddEffect>(0) : ActionProcAddEffect::None;
-    Action->addEffectMessage = result.get_type(1) == sol::type::number ? result.get<MsgBasic>(1) : MsgBasic::None;
+    Action->addEffectMessage = result.get_type(1) == sol::type::number ? result.get<xi::MsgBasic>(1) : xi::MsgBasic::None;
     Action->addEffectParam   = result.get_type(2) == sol::type::number ? result.get<int32>(2) : 0;
 
     return 0;
@@ -3198,7 +3200,7 @@ auto OnItemAdditionalEffect(CBattleEntity* PAttacker, CBattleEntity* PDefender, 
     }
 
     Action->additionalEffect = result.get_type(0) == sol::type::number ? result.get<ActionProcAddEffect>(0) : ActionProcAddEffect::None;
-    Action->addEffectMessage = result.get_type(1) == sol::type::number ? result.get<MsgBasic>(1) : MsgBasic::None;
+    Action->addEffectMessage = result.get_type(1) == sol::type::number ? result.get<xi::MsgBasic>(1) : xi::MsgBasic::None;
     Action->addEffectParam   = result.get_type(2) == sol::type::number ? result.get<int32>(2) : 0;
 
     return 0;
@@ -3225,7 +3227,7 @@ void additionalEffectSpikes(CBattleEntity* PDefender, CBattleEntity* PAttacker, 
     }
 
     Action->spikesEffect  = result.get_type(0) == sol::type::number ? result.get<ActionReactKind>(0) : ActionReactKind::None;
-    Action->spikesMessage = result.get_type(1) == sol::type::number ? result.get<MsgBasic>(1) : MsgBasic::None;
+    Action->spikesMessage = result.get_type(1) == sol::type::number ? result.get<xi::MsgBasic>(1) : xi::MsgBasic::None;
     Action->spikesParam   = result.get_type(2) == sol::type::number ? result.get<int32>(2) : 0;
 }
 
@@ -3634,7 +3636,7 @@ void OnSpellInterrupted(CBattleEntity* PCaster, CSpell* PSpell)
     }
 }
 
-auto OnMobSpellChoose(CBattleEntity* PCaster, CBattleEntity* PTarget, Maybe<SpellID> startingSpellId) -> std::tuple<Maybe<SpellID>, Maybe<CBattleEntity*>>
+auto OnMobSpellChoose(CBattleEntity* PCaster, CBattleEntity* PTarget, Maybe<xi::Spell> startingSpellId) -> std::tuple<Maybe<xi::Spell>, Maybe<CBattleEntity*>>
 {
     TracyZoneScoped;
 
@@ -3678,7 +3680,7 @@ auto OnMobSpellChoose(CBattleEntity* PCaster, CBattleEntity* PTarget, Maybe<Spel
         }
     }
 
-    std::tuple<Maybe<SpellID>, Maybe<CBattleEntity*>> retVal = {};
+    std::tuple<Maybe<xi::Spell>, Maybe<CBattleEntity*>> retVal = {};
 
     if (result.get_type(0) == sol::type::number)
     {
@@ -3686,7 +3688,7 @@ auto OnMobSpellChoose(CBattleEntity* PCaster, CBattleEntity* PTarget, Maybe<Spel
 
         if (newSpellId >= 0)
         {
-            std::get<0>(retVal) = static_cast<SpellID>(newSpellId);
+            std::get<0>(retVal) = static_cast<xi::Spell>(newSpellId);
         }
     }
 
@@ -4256,6 +4258,11 @@ void OnMobDeath(CBaseEntity* PMob, CBaseEntity* PKiller)
                     PChar->eventPreparation->targetEntity = PMob;
                     PChar->eventPreparation->scriptFile   = filename;
 
+                    if (const auto title = static_cast<CMobEntity*>(PMob)->m_Title; title != xi::Title::None)
+                    {
+                        charutils::setTitle(PMember, title);
+                    }
+
                     // onMobDeath(mob, player, optParams)
                     auto result = onMobDeathFramework(PMob, PMember, optParams, onMobDeath);
 
@@ -4570,36 +4577,35 @@ auto OnUseWeaponSkill(CBattleEntity* PChar, CBaseEntity* PMob, CWeaponSkill* wsk
     return std::make_tuple(dmg, tpHitsLanded, extraHitsLanded);
 }
 
-auto OnMobMobskillChoose(CBattleEntity* PMob, CBattleEntity* PTarget, uint16 chosenSkillId) -> uint16
+auto OnMobMobskillChoose(CBattleEntity* PMob, CBattleEntity* PTarget, const xi::MobSkill chosenSkill) -> xi::MobSkill
 {
     TracyZoneScoped;
 
     if (PMob == nullptr || PTarget == nullptr)
     {
-        return 0;
+        return xi::MobSkill::None;
     }
 
     sol::function onMobMobskillChoose = getEntityCachedFunction(PMob, "onMobMobskillChoose");
     if (!onMobMobskillChoose.valid())
     {
-        return 0;
+        return xi::MobSkill::None;
     }
 
-    auto result = onMobMobskillChoose(PMob, PTarget, chosenSkillId);
+    auto result = onMobMobskillChoose(PMob, PTarget, chosenSkill);
     if (!result.valid())
     {
         sol::error err = result;
         ShowError("luautils::onMobMobskillChoose: %s", err.what());
-        return 0;
+        return xi::MobSkill::None;
     }
 
-    uint16 retVal = result.get_type(0) == sol::type::number ? result.template get<uint16>(0) : 0;
-    if (retVal > 0)
+    if (result.get_type(0) != sol::type::number)
     {
-        return retVal;
+        return xi::MobSkill::None;
     }
 
-    return 0;
+    return static_cast<xi::MobSkill>(result.template get<uint16>(0));
 }
 
 auto OnMobWeaponSkill(CBaseEntity* PMob, CBaseEntity* PTarget, CMobSkill* PMobSkill, action_t* action) -> int32
@@ -5470,6 +5476,13 @@ auto GetElevatorState(const xi::Elevator elevatorID) -> int16
     return -1;
 }
 
+auto GetVoyageDeparture(const xi::ZoneId zoneId) -> Maybe<uint32>
+{
+    TracyZoneScoped;
+
+    return ShipHandler::getInstance()->departureAt(zoneutils::GetZone(zoneId), earth_time::vanadiel_timestamp());
+}
+
 auto GetServerVariable(const std::string& name) -> int32
 {
     return serverutils::GetServerVar(name);
@@ -5882,11 +5895,11 @@ auto GetAbility(uint16 id) -> CAbility*
     return ability::GetAbility(id);
 }
 
-auto GetSpell(uint16 id) -> CSpell*
+auto GetSpell(xi::Spell id) -> CSpell*
 {
     TracyZoneScoped;
 
-    return spell::GetSpell(static_cast<SpellID>(id));
+    return spell::GetSpell(id);
 }
 
 auto NearLocation(const sol::table& table, float radius, float theta) -> sol::table

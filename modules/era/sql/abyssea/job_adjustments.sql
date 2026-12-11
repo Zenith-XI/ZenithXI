@@ -90,20 +90,16 @@ UPDATE abilities SET recastTime = 900 WHERE name = 'killer_instinct';
 -- Bard
 ------------------------------------
 
--- Mazurka: Revert to town/field only
--- Source: https://www.bg-wiki.com/ffxi/Version_Update_(09/08/2010)
-SET @TYPE_CITY     = 1;
-SET @TYPE_OUTDOORS = 2;
-SET @MISC_MAZURKA  = 8;
+-- Pianissimo: Revert learned level from 20 to 45
+-- Source: https://forum.square-enix.com/ffxi/threads/29150-December-13-2012-%28JST%29-Version-Update
+UPDATE abilities SET level = 45 WHERE name = 'pianissimo';
 
--- Remove mazurka from all zones
-UPDATE zone_settings
-SET misc = misc & ~@MISC_MAZURKA;
+-- Nightingale: Revert recast from 10 to 20 minutes
+-- Source: https://www.bg-wiki.com/ffxi/Version_Update_(03/26/2012)
+UPDATE abilities SET recastTime = 1200 WHERE name = 'nightingale';
 
--- Reapply to cities and outdoor zones
-UPDATE zone_settings
-SET misc = misc | @MISC_MAZURKA
-WHERE (zonetype & (@TYPE_CITY | @TYPE_OUTDOORS)) <> 0;
+-- Troubadour: Revert recast from 10 to 20 minutes
+UPDATE abilities SET recastTime = 1200 WHERE name = 'troubadour';
 
 ------------------------------------
 -- Samurai
@@ -189,3 +185,11 @@ UPDATE abilities SET recastTime = 900 WHERE name = 'fold';
 
 -- Quick Draw: Revert range from 22 to 15 yalms
 UPDATE abilities SET `range` = 15 WHERE name = 'quick_draw';
+
+-- Drachen Roll: Revert learn level from 23 to 52
+-- Source: https://forum.square-enix.com/ffxi/threads/20744?p=278735#post278735
+UPDATE abilities SET level = 52 WHERE name = 'drachen_roll';
+
+-- Puppet Roll: Revert learn level from 52 to 23
+-- Source: https://forum.square-enix.com/ffxi/threads/20744?p=278735#post278735
+UPDATE abilities SET level = 23 WHERE name = 'puppet_roll';

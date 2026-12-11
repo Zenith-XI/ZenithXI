@@ -242,7 +242,7 @@ void CMobController::Reset()
     lastDirectProbeWasDirect_ = true;
 }
 
-auto CMobController::MobSkill(const EntityId target, uint16 wsid, const Maybe<timer::duration> castTimeOverride) -> bool
+auto CMobController::MobSkill(const EntityId target, const xi::MobSkill wsid, const Maybe<timer::duration> castTimeOverride) -> bool
 {
     TracyZoneScoped;
 
@@ -295,13 +295,13 @@ auto CMobController::MobSkill(int listId) -> bool
 
     auto skillList = battleutils::GetMobSkillList(resolvedListId);
     std::erase_if(skillList,
-                  [&](const uint16 skillId)
+                  [&](const xi::MobSkill skillId)
                   {
                       if (battleutils::GetMobSkill(skillId) != nullptr)
                       {
                           return false;
                       }
-                      ShowError("Mobskill with ID (%i) [called from skill-list ID (%i)] isn't properly defined in mob_skills.sql", skillId, resolvedListId);
+                      ShowError("Mobskill with ID (%i) [called from skill-list ID (%i)] isn't defined in data/mob_skills.yaml", std::to_underlying(skillId), resolvedListId);
                       return true;
                   });
     if (skillList.empty())
@@ -313,7 +313,7 @@ auto CMobController::MobSkill(int listId) -> bool
     // Lua may override the skill
     // We used that isntead of the shuffled list
     const auto overrideSkill = luautils::OnMobMobskillChoose(PMob, PTarget, skillList.front());
-    if (overrideSkill > 0)
+    if (overrideSkill != xi::MobSkill::None)
     {
         return TryMobSkill(overrideSkill, PTarget);
     }
@@ -331,7 +331,7 @@ auto CMobController::MobSkill(int listId) -> bool
 }
 
 // Try to use the given skill on the target
-auto CMobController::TryMobSkill(const uint16 skillId, CBattleEntity* PTarget) -> bool
+auto CMobController::TryMobSkill(const xi::MobSkill skillId, CBattleEntity* PTarget) -> bool
 {
     auto* PMobSkill = battleutils::GetMobSkill(skillId);
     if (!PMobSkill || PMobSkill->isAstralFlow())
@@ -341,11 +341,11 @@ auto CMobController::TryMobSkill(const uint16 skillId, CBattleEntity* PTarget) -
 
     // Resolve the action target: enemy/self defaults, then let lua substitute.
     CBattleEntity* PActionTarget = nullptr;
-    if (PMobSkill->getValidTargets() & TARGET_ENEMY)
+    if ((PMobSkill->getValidTargets() & xi::TargetType::Enemy) != xi::TargetType::None)
     {
         PActionTarget = PTarget;
     }
-    else if (PMobSkill->getValidTargets() & TARGET_SELF)
+    else if ((PMobSkill->getValidTargets() & xi::TargetType::Self) != xi::TargetType::None)
     {
         PActionTarget = PMob;
     }
@@ -385,7 +385,7 @@ auto CMobController::TryCastSpell() -> bool
     }
 
     // Initial spell candidate; OnMobSpellChoose may override it below.
-    Maybe<SpellID> chosenSpellId = [&]() -> Maybe<SpellID>
+    Maybe<xi::Spell> chosenSpellId = [&]() -> Maybe<xi::Spell>
     {
         if (!PMob->PAI->IsEngaged())
         {
@@ -436,7 +436,7 @@ auto CMobController::TryCastSpell() -> bool
     }
 
     // Cast target: Lua override wins, else self for self-targeted spells, else PTarget.
-    auto* const PCastTarget = maybeTargetOverride.value_or((PSpell->getValidTarget() & TARGET_SELF) ? PMob : PTarget);
+    auto* const PCastTarget = maybeTargetOverride.value_or((PSpell->getValidTarget() & xi::TargetType::Self) != xi::TargetType::None ? PMob : PTarget);
     if (PCastTarget && distance(PMob->loc.p, PCastTarget->loc.p) > PSpell->getRange() + PMob->modelHitboxSize + PCastTarget->modelHitboxSize)
     {
         return false; // Target out of range.
@@ -504,7 +504,7 @@ auto CMobController::TrySpecialSkill() -> bool
 
     auto* PTarget = target().resolve<CBattleEntity>();
 
-    auto* const PSpecialSkill = battleutils::GetMobSkill(PMob->getMobMod(xi::MobMod::SpecialSkill));
+    auto* const PSpecialSkill = battleutils::GetMobSkill(static_cast<xi::MobSkill>(PMob->getMobMod(xi::MobMod::SpecialSkill)));
     if (PSpecialSkill == nullptr)
     {
         ShowError("CAIMobDummy::ActionSpawn Special skill was set but not found! (%d)", PMob->getMobMod(xi::MobMod::SpecialSkill));
@@ -524,7 +524,7 @@ auto CMobController::TrySpecialSkill() -> bool
     // Ability target: self-targeted skills hit the mob, otherwise PTarget must be in range.
     CBattleEntity* const PAbilityTarget = [&]() -> CBattleEntity*
     {
-        if (PSpecialSkill->getValidTargets() & TARGET_SELF)
+        if ((PSpecialSkill->getValidTargets() & xi::TargetType::Self) != xi::TargetType::None)
         {
             return PMob;
         }
@@ -631,7 +631,7 @@ void CMobController::TapDeclaimTime()
     m_DeclaimTime = m_Tick;
 }
 
-auto CMobController::Cast(const EntityId target, const SpellID spellid) -> bool
+auto CMobController::Cast(const EntityId target, const xi::Spell spellid) -> bool
 {
     TracyZoneScoped;
 
@@ -1122,7 +1122,7 @@ auto CMobController::CanCastSpells(IgnoreRecastsAndCosts ignoreRecastsAndCosts) 
     return true;
 }
 
-void CMobController::CastSpell(SpellID spellid)
+void CMobController::CastSpell(xi::Spell spellid)
 {
     TracyZoneScoped;
 
@@ -1149,7 +1149,7 @@ void CMobController::CastSpell(SpellID spellid)
         }
 
         PMob->PAI->TargetFind->reset();
-        PMob->PAI->TargetFind->findWithinArea(PMob, AOE_RADIUS::ATTACKER, PSpell->getRange(), FINDFLAGS_NONE, TARGET_NONE);
+        PMob->PAI->TargetFind->findWithinArea(PMob, AOE_RADIUS::ATTACKER, PSpell->getRange(), FINDFLAGS_NONE, xi::TargetType::None);
 
         const auto& candidates = PMob->PAI->TargetFind->m_targets;
         if (candidates.empty())
@@ -1164,11 +1164,11 @@ void CMobController::CastSpell(SpellID spellid)
 
     auto* const PCastTarget = [&]() -> CBattleEntity*
     {
-        if (!(PSpell->getValidTarget() & TARGET_SELF))
+        if ((PSpell->getValidTarget() & xi::TargetType::Self) == xi::TargetType::None)
         {
             return PTarget;
         }
-        if (PSpell->getValidTarget() & TARGET_PLAYER_PARTY)
+        if ((PSpell->getValidTarget() & xi::TargetType::PlayerParty) != xi::TargetType::None)
         {
             return pickPartyBuffTarget();
         }
@@ -1258,7 +1258,7 @@ void CMobController::Move()
         currentDistance <= 30.0f &&
         m_Tick >= m_LastSpecialTime + std::chrono::seconds(PMob->getMobMod(xi::MobMod::TeleportCd)))
     {
-        if (const CMobSkill* teleportBegin = battleutils::GetMobSkill(PMob->getMobMod(xi::MobMod::TeleportStart)))
+        if (const CMobSkill* teleportBegin = battleutils::GetMobSkill(static_cast<xi::MobSkill>(PMob->getMobMod(xi::MobMod::TeleportStart))))
         {
             m_LastSpecialTime = m_Tick;
             MobSkill(PMob->entityId(), teleportBegin->getID(), std::nullopt);
@@ -1319,7 +1319,7 @@ void CMobController::Move()
     // Teleport type 2: instant warp to target if within the skill's distance.
     if (PMob->getMobMod(xi::MobMod::TeleportType) == 2)
     {
-        if (const CMobSkill* teleportBegin = battleutils::GetMobSkill(PMob->getMobMod(xi::MobMod::TeleportStart)))
+        if (const CMobSkill* teleportBegin = battleutils::GetMobSkill(static_cast<xi::MobSkill>(PMob->getMobMod(xi::MobMod::TeleportStart))))
         {
             if (currentDistance <= teleportBegin->getDistance())
             {
@@ -1681,13 +1681,15 @@ void CMobController::HandleEnmity()
         ChangeTarget(PHighestEnmityTarget->entityId());
     }
 
+    const bool isBound = ((PMob->m_roamFlags & xi::RoamFlag::Worm) != xi::RoamFlag::None) || PMob->StatusEffectContainer->HasStatusEffect(xi::StatusEffect::Bind);
+
     // When bound and unable to reach the current target, retarget the closest attackable enmity owner.
     // TODO: do mobs with bind attack players *without* enmity if they are in the same party?
     // TODO: do jug pets do this?
     // TODO: this code assumes charmed mobs can do this -- they DO keep an enmity table, after all.
     const bool isBoundAndAttacking = PMob->objtype == TYPE_MOB &&
                                      PMob->StatusEffectContainer &&
-                                     PMob->StatusEffectContainer->HasStatusEffect(xi::StatusEffect::Bind) &&
+                                     isBound &&
                                      PMob->PAI->IsCurrentState<CAttackState>();
     if (!isBoundAndAttacking)
     {
@@ -1740,9 +1742,10 @@ void CMobController::HandleEnmity()
         ChangeTarget(PClosestAttackable->entityId());
     }
 
-    if (PTarget)
+    // Face updated target (set in ChangeTarget)
+    if (PMob->battleTarget().isSet())
     {
-        FaceTarget(PTarget->entityId());
+        FaceTarget(PMob->battleTarget());
     }
 }
 
@@ -1806,8 +1809,8 @@ auto CMobController::DoRoamTick(timer::time_point tick) -> Task<void>
         if (!noDespawn && PMob->GetDespawnTime() == timer::time_point::min() && !PMob->PAI->PathFind->NearValidPosition(PMob->loc.p))
         {
             PMob->SetDespawnTime(200ms);
+            co_return;
         }
-        co_return;
     }
 
     if (PFollowTarget != nullptr && m_followType == FollowType::Roam)

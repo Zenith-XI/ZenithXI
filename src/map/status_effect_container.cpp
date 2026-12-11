@@ -60,6 +60,7 @@ When a status effect is gained twice on a player. It can do one or more of the f
 #include "latent_effect_container.h"
 #include "monstrosity.h"
 #include "notoriety_container.h"
+#include "party.h"
 #include "status_effect_container.h"
 
 #include "enums/msg_std.h"
@@ -145,6 +146,16 @@ auto GetEffectName(uint16 effect) -> std::string
 
 namespace
 {
+
+// These effects block Level Sync or start the countdown if it's already active on this map process.
+constexpr std::initializer_list<xi::StatusEffect> levelSyncRestrictions = {
+    xi::StatusEffect::LevelRestriction,
+    xi::StatusEffect::SjRestriction,
+    xi::StatusEffect::Confrontation,
+    xi::StatusEffect::Battlefield,
+    xi::StatusEffect::AlliedTags,
+    xi::StatusEffect::Besieged,
+};
 
 auto isSortedByStartTime(uint16 effectId) -> bool
 {
@@ -247,8 +258,8 @@ auto CStatusEffectContainer::CanGainStatusEffect(CStatusEffect* PStatusEffect) -
         case xi::StatusEffect::Lullaby:
         {
             uint16     subPower           = PStatusEffect->GetSubPower();
-            const bool immuneToLightSleep = subPower == ELEMENT_LIGHT && m_POwner->hasImmunity(xi::Immunity::LightSleep);
-            const bool immuneToDarkSleep  = subPower == ELEMENT_DARK && m_POwner->hasImmunity(xi::Immunity::DarkSleep);
+            const bool immuneToLightSleep = static_cast<xi::Element>(subPower) == xi::Element::Light && m_POwner->hasImmunity(xi::Immunity::LightSleep);
+            const bool immuneToDarkSleep  = static_cast<xi::Element>(subPower) == xi::Element::Dark && m_POwner->hasImmunity(xi::Immunity::DarkSleep);
             if (immuneToLightSleep || immuneToDarkSleep)
             {
                 return false;
@@ -539,6 +550,11 @@ auto CStatusEffectContainer::AddStatusEffect(std::unique_ptr<CStatusEffect> PSta
         if (auto* PChar = dynamic_cast<CCharEntity*>(m_POwner))
         {
             PChar->setPersist(CharPersist::Effects);
+
+            if (PChar->PParty && PChar->PParty->GetSyncTarget() && HasStatusEffect(xi::StatusEffect::LevelSync) && std::ranges::contains(levelSyncRestrictions, PStatusEffect->GetStatusID()))
+            {
+                PChar->PParty->SetSyncTarget("", MsgStd::LevelSyncDeactivateForStatus);
+            }
 
             if (PStatusEffect->GetIcon() != 0)
             {
@@ -868,6 +884,33 @@ void CStatusEffectContainer::DelStatusEffectsByFlag(xi::StatusEffectFlag flag, E
 
             RemoveStatusEffect(PStatusEffect.get(), notice);
         }
+    }
+}
+
+auto CStatusEffectContainer::HasLevelSyncRestriction() -> bool
+{
+    return HasStatusEffect(levelSyncRestrictions);
+}
+
+void CStatusEffectContainer::DelStatusEffectsForLevelSync()
+{
+    TracyZoneScoped;
+
+    for (const auto& PEffect : m_StatusEffectSet)
+    {
+        if (!PEffect->HasEffectFlag(xi::StatusEffectFlag::OnLevelSync))
+        {
+            continue;
+        }
+
+        // Sneak, Invisible and Deodorize from items stay.
+        if ((PEffect->GetSourceType() == EffectSourceType::SOURCE_USED_ITEM || PEffect->GetSourceType() == EffectSourceType::SOURCE_EQUIPPED_ITEM) &&
+            (PEffect->GetStatusID() == xi::StatusEffect::Sneak || PEffect->GetStatusID() == xi::StatusEffect::Invisible || PEffect->GetStatusID() == xi::StatusEffect::Deodorize))
+        {
+            continue;
+        }
+
+        RemoveStatusEffect(PEffect.get());
     }
 }
 
@@ -2068,10 +2111,10 @@ void CStatusEffectContainer::TickRegen(timer::time_point tick)
             if (m_POwner->PPet != nullptr && PChar != nullptr)
             {
                 CPetEntity* PPet          = static_cast<CPetEntity*>(m_POwner->PPet);
-                ELEMENT     petElement    = static_cast<ELEMENT>(PPet->m_Element);
-                bool        elementValid  = petElement >= ELEMENT_FIRE && petElement <= ELEMENT_DARK; // Check if the element is not 0 (None) or out of bounds
+                xi::Element petElement    = static_cast<xi::Element>(PPet->m_Element);
+                bool        elementValid  = petElement >= xi::Element::Fire && petElement <= xi::Element::Dark; // Check if the element is not 0 (None) or out of bounds
                 uint8       petElementIdx = 0;
-                ELEMENT     dayElement    = battleutils::GetDayElement();
+                xi::Element dayElement    = battleutils::GetDayElement();
                 auto        weather       = battleutils::GetWeather(PChar, false);
 
                 if (!elementValid)

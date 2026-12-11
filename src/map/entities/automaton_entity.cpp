@@ -159,9 +159,9 @@ void CAutomatonEntity::Die()
     CPetEntity::Die();
 }
 
-auto CAutomatonEntity::ValidTarget(CBattleEntity* PInitiator, uint16 targetFlags) -> bool
+auto CAutomatonEntity::ValidTarget(CBattleEntity* PInitiator, xi::TargetType targetFlags) -> bool
 {
-    if (targetFlags & TARGET_PLAYER && this == PInitiator)
+    if ((targetFlags & xi::TargetType::Player) != xi::TargetType::None && this == PInitiator)
     {
         return true;
     }
@@ -211,7 +211,7 @@ void CAutomatonEntity::OnMobSkillFinished(CMobSkillState& state, action_t& actio
     }
 
     // Ranged attack skill up
-    if (PSkill->getID() == 1949 && !PSkill->hasMissMsg())
+    if (PSkill->getID() == xi::MobSkill::RangedAttackAutomaton && !PSkill->hasMissMsg())
     {
         puppetutils::TrySkillUP(this, xi::SkillType::AutomatonRanged, PTarget->GetMLevel());
     }
