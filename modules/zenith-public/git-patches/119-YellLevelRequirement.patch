@@ -32,10 +32,10 @@ index 1973e0b9ab..e994a9ae62 100644
      end
  end
 diff --git a/src/map/entities/char_entity.cpp b/src/map/entities/char_entity.cpp
-index 7c6e8a33ab..acf25451bf 100644
+index f5393b89b2..bdbd10e54e 100644
 --- a/src/map/entities/char_entity.cpp
 +++ b/src/map/entities/char_entity.cpp
-@@ -3242,6 +3242,23 @@ auto CCharEntity::getCharVar(const std::string& varName) const -> int32
+@@ -3249,6 +3249,23 @@ auto CCharEntity::getCharVar(const std::string& varName) const -> int32
      return value.first;
  }
  
@@ -60,10 +60,10 @@ index 7c6e8a33ab..acf25451bf 100644
  {
      const auto currentTimestamp = earth_time::timestamp();
 diff --git a/src/map/entities/char_entity.h b/src/map/entities/char_entity.h
-index 4769721d4f..34d7712edc 100644
+index 252289146a..2ce8a69627 100644
 --- a/src/map/entities/char_entity.h
 +++ b/src/map/entities/char_entity.h
-@@ -821,6 +821,7 @@ public:
+@@ -829,6 +829,7 @@ public:
      auto OnItemFinish(CItemState&, action_t&) -> bool;
  
      auto getCharVar(const std::string& varName) const -> int32;
@@ -72,7 +72,7 @@ index 4769721d4f..34d7712edc 100644
      auto getCharVarsWithSuffix(const std::string& prefix) -> std::vector<std::pair<std::string, int32>>;
      void setCharVar(const std::string& varName, int32 value, uint32 expiry = 0);
 diff --git a/src/map/packets/c2s/0x0b5_chat_std.cpp b/src/map/packets/c2s/0x0b5_chat_std.cpp
-index 6f9484760b..df70d6214c 100644
+index 82a082708a..47c4632af8 100644
 --- a/src/map/packets/c2s/0x0b5_chat_std.cpp
 +++ b/src/map/packets/c2s/0x0b5_chat_std.cpp
 @@ -39,6 +39,8 @@
@@ -84,7 +84,7 @@ index 6f9484760b..df70d6214c 100644
  namespace
  {
  
-@@ -257,20 +259,65 @@ void GP_CLI_COMMAND_CHAT_STD::process(MapSession* PSession, CCharEntity* PChar)
+@@ -265,20 +267,65 @@ void GP_CLI_COMMAND_CHAT_STD::process(MapSession* PSession, CCharEntity* PChar)
          break;
          case GP_CLI_COMMAND_CHAT_STD_KIND::Yell:
          {
@@ -103,7 +103,7 @@ index 6f9484760b..df70d6214c 100644
              {
                  if (isYellBanned)
                  {
--                    PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, MsgBasic::CannotUseInArea);
+-                    PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, xi::MsgBasic::CantBeUsedInArea);
 +                    // Zenith: say why the yell was refused and when the ban ends (the end time is the var's expiry, 0 = no end).
 +                    // Read from the char var cache, so spamming /yell while banned costs no DB query.
 +                    const auto banExpiry = PChar->getCharVarExpiry("[YELL]Banned");
@@ -153,7 +153,7 @@ index 6f9484760b..df70d6214c 100644
  
                      message::send(ipc::ChatMessageYell{
                          .senderId   = PChar->id,
-@@ -285,7 +332,7 @@ void GP_CLI_COMMAND_CHAT_STD::process(MapSession* PSession, CCharEntity* PChar)
+@@ -293,7 +340,7 @@ void GP_CLI_COMMAND_CHAT_STD::process(MapSession* PSession, CCharEntity* PChar)
                  }
                  else
                  {

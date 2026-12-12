@@ -9,7 +9,7 @@ Trust level restrictions (ZENITHDEV-200), engine side.
   trust:hasLearnedAbility(id) answers the job-ability check above.
 ---
 diff --git a/src/map/ai/helpers/gambits_container.cpp b/src/map/ai/helpers/gambits_container.cpp
-index 3a0d2c3c81..df990646d7 100644
+index 44df70c86f..65b62949b4 100644
 --- a/src/map/ai/helpers/gambits_container.cpp
 +++ b/src/map/ai/helpers/gambits_container.cpp
 @@ -32,6 +32,7 @@
@@ -31,7 +31,7 @@ index 3a0d2c3c81..df990646d7 100644
                          canExecute[i] = false;
                      }
 diff --git a/src/map/lua/lua_base_entity.cpp b/src/map/lua/lua_base_entity.cpp
-index e5ca8b2540..8aae0666bf 100644
+index 266630013f..15314645a0 100644
 --- a/src/map/lua/lua_base_entity.cpp
 +++ b/src/map/lua/lua_base_entity.cpp
 @@ -11340,6 +11340,12 @@ void CLuaBaseEntity::addLearnedWeaponskill(uint8 wsUnlockId)
@@ -61,7 +61,7 @@ index e5ca8b2540..8aae0666bf 100644
      {
          ShowWarning("Invalid entity type calling function (%s).", m_PBaseEntity->getName());
 diff --git a/src/map/utils/trustutils.cpp b/src/map/utils/trustutils.cpp
-index 3e748df8b6..993caf15ef 100644
+index 67c1c0de14..75d0a0f8ec 100644
 --- a/src/map/utils/trustutils.cpp
 +++ b/src/map/utils/trustutils.cpp
 @@ -27,8 +27,11 @@
@@ -76,7 +76,7 @@ index 3e748df8b6..993caf15ef 100644
  #include "mobutils.h"
  
  #include "grades.h"
-@@ -205,6 +208,56 @@ auto trustutils::SpawnTrust(CCharEntity* PMaster, uint32 TrustID) -> CTrustEntit
+@@ -200,6 +203,56 @@ auto trustutils::SpawnTrust(CCharEntity* PMaster, uint32 TrustID) -> CTrustEntit
      return PTrust;
  }
  
@@ -133,7 +133,7 @@ index 3e748df8b6..993caf15ef 100644
  namespace
  {
  
-@@ -721,9 +774,27 @@ void LoadTrustStatsAndSkills(CTrustEntity* PTrust)
+@@ -713,11 +766,30 @@ void LoadTrustStatsAndSkills(CTrustEntity* PTrust)
      controller->m_GambitsContainer->tp_trigger = G_TP_TRIGGER::ASAP;
      controller->m_GambitsContainer->tp_select  = G_SELECT::RANDOM;
  
@@ -141,12 +141,15 @@ index 3e748df8b6..993caf15ef 100644
 +    auto       skillList     = battleutils::GetMobSkillList(PTrust->m_MobSkillList);
 +    const auto canUseTpSkill = lua["xi"]["trust"]["canUseTpSkill"].get<sol::optional<sol::protected_function>>();
 +    bool       droppedSkill  = false;
-     for (uint16 skill_id : skillList)
+     for (const auto mobSkill : skillList)
      {
+         const auto   skillId = std::to_underlying(mobSkill);
+         TrustSkill_t skill;
++
 +        // Zenith: a module decides which TP skills the Trust may use at its level (ZENITHDEV-200)
 +        if (canUseTpSkill)
 +        {
-+            const auto result = (*canUseTpSkill)(CLuaBaseEntity(PTrust), skill_id);
++            const auto result = (*canUseTpSkill)(CLuaBaseEntity(PTrust), skillId);
 +            if (!result.valid())
 +            {
 +                const sol::error err = result;
@@ -159,10 +162,10 @@ index 3e748df8b6..993caf15ef 100644
 +            }
 +        }
 +
-         TrustSkill_t skill;
-         if (skill_id <= 255) // Player WSs
+         if (skillId <= 255) // Player WSs
          {
-@@ -767,7 +838,8 @@ void LoadTrustStatsAndSkills(CTrustEntity* PTrust)
+             CWeaponSkill* PWeaponSkill = battleutils::GetWeaponSkill(skillId);
+@@ -760,7 +832,8 @@ void LoadTrustStatsAndSkills(CTrustEntity* PTrust)
          bool canFormLv3Skillchain = skill.primary >= std::to_underlying(xi::SkillchainType::Gravitation) || skill.secondary >= std::to_underlying(xi::SkillchainType::Gravitation) || skill.tertiary >= std::to_underlying(xi::SkillchainType::Gravitation);
  
          // Special case for Zeid II and others who only have Lv3+ skills

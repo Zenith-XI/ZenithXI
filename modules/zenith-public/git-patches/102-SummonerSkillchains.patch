@@ -4,7 +4,7 @@ This variable is used to determine if a mob has been interacted with for skillch
 This patch abuses that variable and sets it to false if the pet has a player owner and that owner does not have avatar's favor active
 ---
 diff --git a/src/map/entities/pet_entity.cpp b/src/map/entities/pet_entity.cpp
-index a65ef61e01..bad7ff7d80 100644
+index e7fec02763..a49838c5fc 100644
 --- a/src/map/entities/pet_entity.cpp
 +++ b/src/map/entities/pet_entity.cpp
 @@ -29,6 +29,7 @@
@@ -16,8 +16,8 @@ index a65ef61e01..bad7ff7d80 100644
  #include "utils/messageutils.h"
  #include "utils/mobutils.h"
 @@ -499,7 +500,14 @@ void CPetEntity::OnPetSkillFinished(CPetSkillState& state, action_t& action)
-     MsgBasic msg            = MsgBasic::None;
-     MsgBasic defaultMessage = PSkill->getMsg();
+     xi::MsgBasic msg            = xi::MsgBasic::None;
+     xi::MsgBasic defaultMessage = PSkill->getMsg();
  
 -    bool first{ true };
 +    bool canSkillchain = true;
