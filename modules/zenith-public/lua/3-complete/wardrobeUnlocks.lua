@@ -10,15 +10,15 @@ local m = Module:new('c_wardrobeUnlocks')
 -----------------------------------
 local bagDisplayNames =
 {
-    [xi.inv.MOGCASE]   = 'Mog Case',
-    [xi.inv.WARDROBE]  = 'Mog Wardrobe 1',
-    [xi.inv.WARDROBE2] = 'Mog Wardrobe 2',
-    [xi.inv.WARDROBE3] = 'Mog Wardrobe 3',
-    [xi.inv.WARDROBE4] = 'Mog Wardrobe 4',
-    [xi.inv.WARDROBE5] = 'Mog Wardrobe 5',
-    [xi.inv.WARDROBE6] = 'Mog Wardrobe 6',
-    [xi.inv.WARDROBE7] = 'Mog Wardrobe 7',
-    [xi.inv.WARDROBE8] = 'Mog Wardrobe 8',
+    [xi.inv.MOG_CASE]   = 'Mog Case',
+    [xi.inv.WARDROBE]   = 'Mog Wardrobe 1',
+    [xi.inv.WARDROBE_2] = 'Mog Wardrobe 2',
+    [xi.inv.WARDROBE_3] = 'Mog Wardrobe 3',
+    [xi.inv.WARDROBE_4] = 'Mog Wardrobe 4',
+    [xi.inv.WARDROBE_5] = 'Mog Wardrobe 5',
+    [xi.inv.WARDROBE_6] = 'Mog Wardrobe 6',
+    [xi.inv.WARDROBE_7] = 'Mog Wardrobe 7',
+    [xi.inv.WARDROBE_8] = 'Mog Wardrobe 8',
 }
 
 -----------------------------------
@@ -192,7 +192,7 @@ end
 local unlockData =
 {
     -- Mog Case unlocks (crafting-based)
-    [xi.inv.MOGCASE] =
+    [xi.inv.MOG_CASE] =
     {
         {
             -- Alchemy
@@ -330,7 +330,7 @@ local unlockData =
     },
 
     -- Wardrobe 2 unlocks (various achievements)
-    [xi.inv.WARDROBE2] =
+    [xi.inv.WARDROBE_2] =
     {
         {
             -- Trust quests
@@ -430,7 +430,7 @@ local unlockData =
     },
 
     -- Wardrobe 3 unlocks (expansion missions)
-    [xi.inv.WARDROBE3] =
+    [xi.inv.WARDROBE_3] =
     {
         {
             -- Zilart
@@ -506,7 +506,7 @@ local unlockData =
     },
 
     -- Wardrobe 4 unlocks (NM defeats - Sky Gods, Jailers, etc.)
-    [xi.inv.WARDROBE4] =
+    [xi.inv.WARDROBE_4] =
     {
         {
             -- Garrisons (tracked via garrisonTracking.lua)
@@ -592,7 +592,7 @@ local unlockData =
     },
 
     -- Wardrobe 5 unlocks (various NMs)
-    [xi.inv.WARDROBE5] =
+    [xi.inv.WARDROBE_5] =
     {
         {
             { slots = 1, checkType = checkNm, params = { 'Maighdean_Uaine' }, name = 'Defeat: Maighdean Uaine' },
@@ -676,7 +676,7 @@ local unlockData =
     },
 
     -- Wardrobe 6 unlocks (Key Items - Maps)
-    [xi.inv.WARDROBE6] =
+    [xi.inv.WARDROBE_6] =
     {
         {
             -- 1-slot maps (Base game dungeons and regions)
@@ -748,7 +748,7 @@ local unlockData =
     },
 
     -- Wardrobe 7 unlocks (Quests)
-    [xi.inv.WARDROBE7] =
+    [xi.inv.WARDROBE_7] =
     {
         {
             -- Bastok Quests
@@ -827,7 +827,7 @@ local unlockData =
     },
 
     -- Wardrobe 8 unlocks (Aht Urhgan and other quest-based unlocks)
-    [xi.inv.WARDROBE8] =
+    [xi.inv.WARDROBE_8] =
     {
         {
             -- Aht Urhgan quests

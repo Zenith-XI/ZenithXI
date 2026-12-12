@@ -154,7 +154,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
 
         local found = GetZone(xi.zone.UPPER_JEUNO):queryEntitiesByName(npcName)
         assert(found ~= nil and #found > 0, 'Bagotrix (DE_Bagotrix) is not in Upper Jeuno: the LQS vendor module did not load')
-        assert(player:getContainerSize(xi.inv.MOGSATCHEL) == 0, string.format('precondition: no Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOGSATCHEL)))
+        assert(player:getContainerSize(xi.inv.MOG_SATCHEL) == 0, string.format('precondition: no Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOG_SATCHEL)))
     end)
 
     local prices =
@@ -175,7 +175,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
 
             local paid = 1000000 - player:getGil()
             assert(paid == case.price, string.format('expected to pay %d gil, paid %d', case.price, paid))
-            assert(player:getContainerSize(xi.inv.MOGSATCHEL) == 80, string.format('expected an 80 slot Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOGSATCHEL)))
+            assert(player:getContainerSize(xi.inv.MOG_SATCHEL) == 80, string.format('expected an 80 slot Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOG_SATCHEL)))
         end)
     end
 
@@ -187,7 +187,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
         answerMenu(buy)
 
         assert(player:getGil() == 518999, string.format('gil changed without a sale: %d', player:getGil()))
-        assert(player:getContainerSize(xi.inv.MOGSATCHEL) == 0, 'the Mog Satchel was granted without enough gil')
+        assert(player:getContainerSize(xi.inv.MOG_SATCHEL) == 0, 'the Mog Satchel was granted without enough gil')
 
         -- Let LQS release the dialog lock, then buy for real so the refusal above is not just "nothing happened"
         waitSeconds(4)
@@ -197,7 +197,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
         answerMenu(buy)
 
         assert(player:getGil() == 0, string.format('expected 519000 gil to be taken, %d left', player:getGil()))
-        assert(player:getContainerSize(xi.inv.MOGSATCHEL) == 80, string.format('expected an 80 slot Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOGSATCHEL)))
+        assert(player:getContainerSize(xi.inv.MOG_SATCHEL) == 80, string.format('expected an 80 slot Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOG_SATCHEL)))
     end)
 
     it('thanks the player for a purchase answered as soon as the menu opens', function()
@@ -211,7 +211,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
         xi.test.world:skipTime(1)
 
         assert(player:getGil() == 0, string.format('expected 519000 gil to be taken, %d left', player:getGil()))
-        assert(player:getContainerSize(xi.inv.MOGSATCHEL) == 80, string.format('expected an 80 slot Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOGSATCHEL)))
+        assert(player:getContainerSize(xi.inv.MOG_SATCHEL) == 80, string.format('expected an 80 slot Mog Satchel, size is %d', player:getContainerSize(xi.inv.MOG_SATCHEL)))
         assert(said(chat, 'Good business with uplander'), string.format('no follow-up dialog after a quick purchase: LQS dropped the thank-you (%d chat lines)', #chat.calls))
     end)
 
@@ -226,7 +226,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
         xi.test.world:skipTime(1)
 
         assert(player:getGil() == 518999, string.format('gil changed without a sale: %d', player:getGil()))
-        assert(player:getContainerSize(xi.inv.MOGSATCHEL) == 0, 'the Mog Satchel was granted without enough gil')
+        assert(player:getContainerSize(xi.inv.MOG_SATCHEL) == 0, 'the Mog Satchel was granted without enough gil')
         assert(said(chat, 'pockets empty'), string.format('no follow-up dialog after a quick answer: LQS dropped the "not enough gil" refusal (%d chat lines)', #chat.calls))
     end)
 
@@ -260,7 +260,7 @@ describe('Zenith Bagotrix Mog Satchel vendor', function()
     end)
 
     it('holds the player through his "already have a satchel" answer, then lets go', function()
-        player:changeContainerSize(xi.inv.MOGSATCHEL, 80)
+        player:changeContainerSize(xi.inv.MOG_SATCHEL, 80)
 
         player.packets:clear()
         player.entities:gotoAndTrigger(npcName)

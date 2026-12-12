@@ -88,7 +88,7 @@ describe('Zenith Mission 2-3 trust ciphers', function()
         spawnNational(xi.nation.SANDORIA, 2)
         player:addKeyItem(xi.keyItem.WINDURST_TRUST_PERMIT)
         player:addMission(xi.mission.log_id.SANDORIA, xi.mission.id.sandoria.JOURNEY_ABROAD)
-        player:changeContainerSize(xi.inventoryLocation.INVENTORY, -player:getFreeSlotsCount())
+        player:changeContainerSize(xi.inv.INVENTORY, -player:getFreeSlotsCount())
 
         player:gotoZone(xi.zone.CHATEAU_DORAGUILLE)
         player.entities:gotoAndTrigger(talkingHalver, { eventId = 505 })
@@ -97,7 +97,7 @@ describe('Zenith Mission 2-3 trust ciphers', function()
         assert(not player:hasItem(xi.item.CIPHER_OF_HALVERS_ALTER_EGO), 'precondition: a full inventory loses the cipher at event 505')
 
         -- Later: 2-3 done, rank 3, on 3-3 where Halver has his own event (508) at status 0
-        player:changeContainerSize(xi.inventoryLocation.INVENTORY, 5)
+        player:changeContainerSize(xi.inv.INVENTORY, 5)
         player:completeMission(xi.mission.log_id.SANDORIA, xi.mission.id.sandoria.JOURNEY_ABROAD)
         player:setRank(3)
         player:addMission(xi.mission.log_id.SANDORIA, xi.mission.id.sandoria.APPOINTMENT_TO_JEUNO)
