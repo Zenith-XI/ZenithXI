@@ -1,7 +1,7 @@
 npcs:
-  17236310: # Dimensional Portal
+  17236311: # Dimensional Portal
     content: cop
-  17236311: # Shattered Telepoint
+  17236312: # Shattered Telepoint
     content: cop
-  17236333: # Trail Markings
+  17236334: # Trail Markings
     content: rotz
