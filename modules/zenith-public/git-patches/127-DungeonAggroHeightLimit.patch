@@ -1,53 +1,32 @@
 Dungeon aggro across layers (support ticket 212).
 In dungeon zones, when a mob detects a target (sight, sound, magic, low HP,
-ability, ambush: all unchanged) that is more than map.MOB_AGGRO_HEIGHT_LIMIT
-yalms above or below it, the mob checks its navmesh walking route to the
-target. It aggroes only if that route is at most
-map.MOB_AGGRO_HEIGHT_PATH_FACTOR times the straight-line distance, so a ramp
-or nearby stairs still aggro and Beadeaux Quadavs on the floor below no
-longer aggro a player on the upper layer. Without a full route (no mesh,
-target off the mesh, partial path) the mob aggroes as in LSB. A mob runs at
-most one route query per second and reuses its last answer in between.
-Settings are in a new "ZenithXI settings" section at the end of
-settings/default/map.lua; MOB_AGGRO_HEIGHT_LIMIT = 0 turns the check off.
+ability, ambush: all unchanged) that is more than 4 yalms above or below it,
+the mob checks its navmesh walking route to the target. It aggroes only if
+that route is at most twice the straight-line distance, so a ramp or nearby
+stairs still aggro and Beadeaux Quadavs on the floor below no longer aggro a
+player on the upper layer. Without a full route (no mesh, target off the
+mesh, partial path) the mob aggroes as in LSB. A mob runs at most one route
+query per second and reuses its last answer in between.
+Both limits are constants at the top of mob_controller.cpp.
 Only the initial aggro check changes: linking and deaggro are untouched.
 ---
-diff --git a/settings/default/map.lua b/settings/default/map.lua
-index 5e073f5722..9d52f05dc8 100644
---- a/settings/default/map.lua
-+++ b/settings/default/map.lua
-@@ -304,4 +304,16 @@ xi.settings.map =
-     -- The max GM level is 5, so setting this to 6 disables it
-     -- for everone. Setting it to 0 enables for everyone.
-     REPORT_LUA_ERRORS_TO_PLAYER_LEVEL = 6,
-+
-+    -- --------------------------------
-+    -- ZenithXI settings
-+    -- --------------------------------
-+
-+    -- In dungeon zones, a mob that detects a target more than this many yalms above or below it
-+    -- checks its walking route before it aggroes. 0 turns the check off.
-+    MOB_AGGRO_HEIGHT_LIMIT = 4,
-+
-+    -- The mob aggroes only if that route is at most this many times the straight-line distance:
-+    -- a ramp or nearby stairs pass, a long way round to another layer does not.
-+    MOB_AGGRO_HEIGHT_PATH_FACTOR = 2,
- }
 diff --git a/src/map/ai/controllers/mob_controller.cpp b/src/map/ai/controllers/mob_controller.cpp
-index 0f2c38b96e..8d46e9e11f 100644
+index 26c5671ae9..34498cf395 100644
 --- a/src/map/ai/controllers/mob_controller.cpp
 +++ b/src/map/ai/controllers/mob_controller.cpp
-@@ -61,6 +61,9 @@ constexpr auto kNeutralDuration = 15s;
+@@ -61,6 +61,11 @@ constexpr auto kNeutralDuration = 15s;
  
  constexpr float kChaseRepathDrift = 2.0f; // re-aim when the target drifts this far from where the path was headed
  
-+// ZenithXI (support ticket 212): a mob runs at most one cross-layer route query per this interval.
-+constexpr auto kLayerRouteInterval = 1s;
++// ZenithXI (support ticket 212), see CanReachAcrossLayers().
++constexpr float kLayerHeightLimit   = 4.0f; // a dungeon target further above or below the mob than this needs a route check
++constexpr float kLayerRouteFactor   = 2.0f; // longest route that still aggroes, as a multiple of the straight-line distance
++constexpr auto  kLayerRouteInterval = 1s;   // a mob runs at most one route query per this interval
 +
  } // namespace
  
  CMobController::CMobController(CMobEntity* PEntity)
-@@ -618,7 +621,49 @@ auto CMobController::CanAggroTarget(CBattleEntity* PTarget) const -> bool
+@@ -618,7 +623,47 @@ auto CMobController::CanAggroTarget(CBattleEntity* PTarget) const -> bool
          return false;
      }
  
@@ -60,10 +39,8 @@ index 0f2c38b96e..8d46e9e11f 100644
 +// Without a full route (no mesh, target off the mesh, partial path) the mob aggroes as in LSB.
 +auto CMobController::CanReachAcrossLayers(CBattleEntity* PTarget) const -> bool
 +{
-+    const auto heightLimit = settings::get<float>("map.MOB_AGGRO_HEIGHT_LIMIT");
-+    if (heightLimit <= 0 ||
-+        (PMob->loc.zone->GetTypeMask() & xi::ZoneType::Dungeon) == xi::ZoneType::Unknown ||
-+        std::abs(PTarget->loc.p.y - PMob->loc.p.y) <= heightLimit)
++    if ((PMob->loc.zone->GetTypeMask() & xi::ZoneType::Dungeon) == xi::ZoneType::Unknown ||
++        std::abs(PTarget->loc.p.y - PMob->loc.p.y) <= kLayerHeightLimit)
 +    {
 +        return true;
 +    }
@@ -93,16 +70,16 @@ index 0f2c38b96e..8d46e9e11f 100644
 +        from = point.position;
 +    }
 +
-+    layerRouteCheck_.result = walked <= distance(PMob->loc.p, PTarget->loc.p) * settings::get<float>("map.MOB_AGGRO_HEIGHT_PATH_FACTOR");
++    layerRouteCheck_.result = walked <= distance(PMob->loc.p, PTarget->loc.p) * kLayerRouteFactor;
 +    return layerRouteCheck_.result;
  }
  
  void CMobController::TapDeaggroTime()
 diff --git a/src/map/ai/controllers/mob_controller.h b/src/map/ai/controllers/mob_controller.h
-index 6cb77d217f..8da203a686 100644
+index 45391c9a6a..f7e74a062f 100644
 --- a/src/map/ai/controllers/mob_controller.h
 +++ b/src/map/ai/controllers/mob_controller.h
-@@ -107,6 +107,18 @@ protected:
+@@ -108,6 +108,18 @@ protected:
  private:
      CMobEntity* const PMob;
  
