@@ -160,7 +160,7 @@ describe('Zenith regime restrictions', function()
         end
 
         -- The patch lets a tier 3 Refresh replace Field Support Refresh, but Refresh III (894) is
-        -- commented out of LSB's spell_list.sql, so no server can cast it and this case does not try.
+        -- has no jobs in LSB's data/spells.yaml, so no server can cast it and this case does not try.
         it('blocks Sublimation while Field Support Refresh is up', function()
             local entity = GetPlayerByID(player:getID())
             entity:addStatusEffect(xi.effect.SUBLIMATION_ACTIVATED, { duration = 7200, origin = entity, tick = 3 })
