@@ -1713,27 +1713,27 @@ function CBaseEntity:isMonstrosityPassageZone(zoneId)
 end
 
 ---@nodiscard
----@return integer
+---@return xi.title
 function CBaseEntity:getTitle()
 end
 
 ---@nodiscard
----@param titleID integer
+---@param titleID xi.title
 ---@return boolean
 function CBaseEntity:hasTitle(titleID)
 end
 
----@param titleID integer
+---@param titleID xi.title
 ---@return nil
 function CBaseEntity:addTitle(titleID)
 end
 
----@param titleID integer
+---@param titleID xi.title
 ---@return nil
 function CBaseEntity:setTitle(titleID)
 end
 
----@param titleID integer
+---@param titleID xi.title
 ---@return nil
 function CBaseEntity:delTitle(titleID)
 end
@@ -2113,7 +2113,7 @@ function CBaseEntity:setGil(amount)
 end
 
 ---@param gil integer
----@return nil
+---@return boolean
 function CBaseEntity:delGil(gil)
 end
 
@@ -4164,7 +4164,7 @@ end
 function CBaseEntity:useJobAbility(skillID, pet)
 end
 
----@param skillID integer
+---@param skillID xi.mobSkill
 ---@param PLuaBaseEntity CBaseEntity?
 ---@param castTimeOverride number?
 ---@param ignoreDistance boolean?
@@ -4183,7 +4183,7 @@ function CBaseEntity:usePetAbility(skillId, PLuaBaseEntity)
 end
 
 ---@nodiscard
----@param skillID integer
+---@param skillID xi.mobSkill
 ---@return number
 function CBaseEntity:getAbilityDistance(skillID)
 end

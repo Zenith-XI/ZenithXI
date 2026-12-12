@@ -22,17 +22,18 @@
 #pragma once
 
 #include "common/cbasetypes.h"
+#include "data/enums/mob_skill.h"
 
 #include <sol/forward.hpp>
 
 enum class Knockback : uint8_t;
-enum class MsgBasic : uint16_t;
 class CMobSkill;
 
 namespace xi
 {
 
 enum class AttackType : uint8_t;
+enum class MsgBasic : uint16_t;
 
 } // namespace xi
 
@@ -53,14 +54,14 @@ public:
     auto getTP() -> float;
     auto getMobHP() const -> int32;
     auto getMobHPP() -> uint8;
-    auto getID() -> uint16;
+    auto getID() -> xi::MobSkill;
     auto getParam() -> int16;
     auto isAoE() -> bool;
     auto isConal() -> bool;
     auto isSingle() -> bool;
     auto hasMissMsg() -> bool;
-    void setMsg(MsgBasic message);
-    auto getMsg() -> MsgBasic;
+    void setMsg(xi::MsgBasic message);
+    auto getMsg() -> xi::MsgBasic;
     auto getTargets() -> sol::table;
     auto getTotalTargets() -> uint16;
     auto getPrimaryTargetID() -> uint32;

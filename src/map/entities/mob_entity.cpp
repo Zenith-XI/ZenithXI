@@ -33,12 +33,12 @@
 #include "conquest_system.h"
 #include "data/enums/detects.h"
 #include "data/enums/mob_mod.h"
+#include "data/enums/msg_basic.h"
 #include "data/enums/weather.h"
 #include "enmity_container.h"
 #include "entities/char_entity.h"
 #include "entities/pet_entity.h"
 #include "enums/loot_recast.h"
-#include "enums/msg_basic.h"
 #include "items.h"
 #include "lua/lua_base_entity.h"
 #include "lua/luautils.h"
@@ -67,26 +67,26 @@ namespace
 {
 
 // clang-format off
-    std::map<uint8, uint16> geodeMap = {
-        { ELEMENT_FIRE,    FLAME_GEODE   },
-        { ELEMENT_ICE,     SNOW_GEODE    },
-        { ELEMENT_WIND,    BREEZE_GEODE  },
-        { ELEMENT_EARTH,   SOIL_GEODE    },
-        { ELEMENT_THUNDER, THUNDER_GEODE },
-        { ELEMENT_WATER,   AQUA_GEODE    },
-        { ELEMENT_LIGHT,   LIGHT_GEODE   },
-        { ELEMENT_DARK,    SHADOW_GEODE  }
+    std::map<xi::Element, uint16> geodeMap = {
+        { xi::Element::Fire,    FLAME_GEODE   },
+        { xi::Element::Ice,     SNOW_GEODE    },
+        { xi::Element::Wind,    BREEZE_GEODE  },
+        { xi::Element::Earth,   SOIL_GEODE    },
+        { xi::Element::Thunder, THUNDER_GEODE },
+        { xi::Element::Water,   AQUA_GEODE    },
+        { xi::Element::Light,   LIGHT_GEODE   },
+        { xi::Element::Dark,    SHADOW_GEODE  }
     };
 
-    std::map<uint8, uint16> avatariteMap = {
-        { ELEMENT_FIRE,    IFRITITE  },
-        { ELEMENT_ICE,     SHIVITE   },
-        { ELEMENT_WIND,    GARUDITE  },
-        { ELEMENT_EARTH,   TITANITE  },
-        { ELEMENT_THUNDER, RAMUITE   },
-        { ELEMENT_WATER,   LEVIATITE },
-        { ELEMENT_LIGHT,   CARBITE   },
-        { ELEMENT_DARK,    FENRITE   }
+    std::map<xi::Element, uint16> avatariteMap = {
+        { xi::Element::Fire,    IFRITITE  },
+        { xi::Element::Ice,     SHIVITE   },
+        { xi::Element::Wind,    GARUDITE  },
+        { xi::Element::Earth,   TITANITE  },
+        { xi::Element::Thunder, RAMUITE   },
+        { xi::Element::Water,   LEVIATITE },
+        { xi::Element::Light,   CARBITE   },
+        { xi::Element::Dark,    FENRITE   }
     };
 // clang-format on
 
@@ -686,7 +686,7 @@ auto CMobEntity::GetRangedAttackRange() -> float
     return rangedAttackRange > 0 ? static_cast<float>(rangedAttackRange) : 14.0f;
 }
 
-auto CMobEntity::ValidTarget(CBattleEntity* PInitiator, uint16 targetFlags) -> bool
+auto CMobEntity::ValidTarget(CBattleEntity* PInitiator, xi::TargetType targetFlags) -> bool
 {
     TracyZoneScopedN("CMobEntity::ValidTarget");
 
@@ -700,17 +700,17 @@ auto CMobEntity::ValidTarget(CBattleEntity* PInitiator, uint16 targetFlags) -> b
         return true;
     }
 
-    if (targetFlags & TARGET_PLAYER_DEAD && ((m_Behavior & xi::Behavior::Raisable) != xi::Behavior::None) && isDead())
+    if ((targetFlags & xi::TargetType::PlayerDead) != xi::TargetType::None && ((m_Behavior & xi::Behavior::Raisable) != xi::Behavior::None) && isDead())
     {
         return true;
     }
 
-    if ((targetFlags & TARGET_PLAYER) && allegiance == PInitiator->allegiance && !((m_Behavior & xi::Behavior::NoAssist) != xi::Behavior::None) && !isCharmed)
+    if ((targetFlags & xi::TargetType::Player) != xi::TargetType::None && allegiance == PInitiator->allegiance && !((m_Behavior & xi::Behavior::NoAssist) != xi::Behavior::None) && !isCharmed)
     {
         return true;
     }
 
-    if (targetFlags & TARGET_NPC)
+    if ((targetFlags & xi::TargetType::Npc) != xi::TargetType::None)
     {
         if (allegiance == PInitiator->allegiance && !((m_Behavior & xi::Behavior::NoAssist) != xi::Behavior::None) && !isCharmed)
         {
@@ -733,6 +733,8 @@ void CMobEntity::Spawn()
     }
 
     CBattleEntity::Spawn();
+
+    m_FishingRespawnDuration = timer::duration::zero();
 
     m_giveExp        = true;
     m_HiPCLvl        = 0;
@@ -981,7 +983,7 @@ auto CMobEntity::GetEligibleGeodes() const -> std::vector<uint16>
         return {};
     }
 
-    uint8 element = 0;
+    xi::Element element = xi::Element::None;
 
     // Set element by weather
     if (const xi::Weather weather = loc.zone->weather().current(); weather >= xi::Weather::HotSpell && weather <= xi::Weather::Darkness)
@@ -995,35 +997,35 @@ auto CMobEntity::GetEligibleGeodes() const -> std::vector<uint16>
         {
             case xi::Weather::HotSpell:
             case xi::Weather::HeatWave:
-                element = ELEMENT_FIRE;
+                element = xi::Element::Fire;
                 break;
             case xi::Weather::Rain:
             case xi::Weather::Squall:
-                element = ELEMENT_WATER;
+                element = xi::Element::Water;
                 break;
             case xi::Weather::DustStorm:
             case xi::Weather::SandStorm:
-                element = ELEMENT_EARTH;
+                element = xi::Element::Earth;
                 break;
             case xi::Weather::Wind:
             case xi::Weather::Gales:
-                element = ELEMENT_WIND;
+                element = xi::Element::Wind;
                 break;
             case xi::Weather::Snow:
             case xi::Weather::Blizzards:
-                element = ELEMENT_ICE;
+                element = xi::Element::Ice;
                 break;
             case xi::Weather::Thunder:
             case xi::Weather::Thunderstorms:
-                element = ELEMENT_THUNDER;
+                element = xi::Element::Thunder;
                 break;
             case xi::Weather::Auroras:
             case xi::Weather::StellarGlare:
-                element = ELEMENT_LIGHT;
+                element = xi::Element::Light;
                 break;
             case xi::Weather::Gloom:
             case xi::Weather::Darkness:
-                element = ELEMENT_DARK;
+                element = xi::Element::Dark;
                 break;
             default:
                 break;
@@ -1316,7 +1318,7 @@ auto CMobEntity::CanAttack(CBattleEntity* PTarget, std::unique_ptr<CBasicPacket>
         auto* PChar = dynamic_cast<CCharEntity*>(this->PMaster);
         if (PChar && !PChar->IsMobOwner(PTarget))
         {
-            errMsg = std::make_unique<GP_SERV_COMMAND_BATTLE_MESSAGE>(this, PTarget, 0, 0, MsgBasic::AlreadyClaimed);
+            errMsg = std::make_unique<GP_SERV_COMMAND_BATTLE_MESSAGE>(this, PTarget, 0, 0, xi::MsgBasic::AlreadyClaimed);
             PAI->Disengage();
             return false;
         }
@@ -1423,6 +1425,15 @@ void CMobEntity::OnDeathTimer()
     }
 }
 
+void CMobEntity::StartFishingRespawnCooldown()
+{
+    if (m_FishingRespawnDuration > timer::duration::zero())
+    {
+        m_FishingRespawnAt       = timer::now() + m_FishingRespawnDuration;
+        m_FishingRespawnDuration = timer::duration::zero();
+    }
+}
+
 void CMobEntity::OnDespawn(CDespawnState& /*unused*/)
 {
     TracyZoneScoped;
@@ -1435,6 +1446,7 @@ void CMobEntity::OnDespawn(CDespawnState& /*unused*/)
         PMobPet->SetDespawnTime(1ms);
     }
 
+    StartFishingRespawnCooldown();
     luautils::OnMobDespawn(this);
     PAI->EventHandler.triggerListener("DESPAWN", this);
 }
@@ -1442,6 +1454,8 @@ void CMobEntity::OnDespawn(CDespawnState& /*unused*/)
 void CMobEntity::Die()
 {
     TracyZoneScopedN("CMobEntity::Die");
+
+    StartFishingRespawnCooldown();
 
     if (PBattlefield != nullptr)
     {
@@ -1469,11 +1483,11 @@ void CMobEntity::Die()
         {
             if (auto* PLastAttacker = lastAttackerId_.resolve())
             {
-                loc.zone->PushPacket(this, CHAR_INRANGE, std::make_unique<GP_SERV_COMMAND_BATTLE_MESSAGE>(PLastAttacker, this, 0, 0, MsgBasic::DefeatsTarget));
+                loc.zone->PushPacket(this, CHAR_INRANGE, std::make_unique<GP_SERV_COMMAND_BATTLE_MESSAGE>(PLastAttacker, this, 0, 0, xi::MsgBasic::DefeatsTarget));
             }
             else
             {
-                loc.zone->PushPacket(this, CHAR_INRANGE, std::make_unique<GP_SERV_COMMAND_BATTLE_MESSAGE>(this, this, 0, 0, MsgBasic::FallsToGround));
+                loc.zone->PushPacket(this, CHAR_INRANGE, std::make_unique<GP_SERV_COMMAND_BATTLE_MESSAGE>(this, this, 0, 0, xi::MsgBasic::FallToGround));
             }
 
             DistributeRewards();
@@ -1527,7 +1541,7 @@ void CMobEntity::OnCastFinished(CMagicState& state, action_t& action)
     TapDeaggroTime();
 }
 
-void CMobEntity::OnCastInterrupted(CMagicState& state, action_t& action, MsgBasic msg, bool blockedCast)
+void CMobEntity::OnCastInterrupted(CMagicState& state, action_t& action, xi::MsgBasic msg, bool blockedCast)
 {
     TracyZoneScopedN("CMobEntity::OnCastInterrupted");
 
@@ -1540,7 +1554,7 @@ void CMobEntity::OnCastInterrupted(CMagicState& state, action_t& action, MsgBasi
     }
 }
 
-auto CMobEntity::OnAttack(CAttackState& state, action_t& action) -> bool
+auto CMobEntity::OnAttack(CBattleEntity* PTarget, action_t& action) -> bool
 {
     TracyZoneScopedN("CMobEntity::OnAttack");
 
@@ -1552,7 +1566,7 @@ auto CMobEntity::OnAttack(CAttackState& state, action_t& action) -> bool
     }
     else
     {
-        return CBattleEntity::OnAttack(state, action);
+        return CBattleEntity::OnAttack(PTarget, action);
     }
 }
 

@@ -21,10 +21,10 @@
 
 #include "mobskill.h"
 
+#include "data/enums/msg_basic.h"
 #include "enums/action/knockback.h"
-#include "enums/msg_basic.h"
 
-CMobSkill::CMobSkill(uint16 id)
+CMobSkill::CMobSkill(const xi::MobSkill id)
 : m_ID(id)
 , m_TotalTargets(1)
 , m_primaryTargetID(0)
@@ -33,11 +33,10 @@ CMobSkill::CMobSkill(uint16 id)
 , m_Aoe(0)
 , m_AoeRadius(0)
 , m_Distance(0)
-, m_Flag(0)
-, m_ValidTarget(0)
-, m_AnimationTime(0s)
+, m_Flag(xi::MobSkillFlag::None)
+, m_ValidTarget(xi::TargetType::None)
 , m_ActivationTime(0s)
-, m_Message(MsgBasic::None)
+, m_Message(xi::MsgBasic::None)
 , m_TP(0)
 , m_HP(0)
 , m_HPP(0)
@@ -50,12 +49,12 @@ CMobSkill::CMobSkill(uint16 id)
 
 auto CMobSkill::hasMissMsg() const -> bool
 {
-    return m_Message == MsgBasic::AbilityMisses ||
-           m_Message == MsgBasic::UsesSkillMisses ||
-           m_Message == MsgBasic::UsesSkillNoEffect ||
-           m_Message == MsgBasic::ShadowAbsorb ||
-           m_Message == MsgBasic::TargetAnticipates ||
-           m_Message == MsgBasic::RangedAttackMiss;
+    return m_Message == xi::MsgBasic::JaMiss ||
+           m_Message == xi::MsgBasic::SkillMiss ||
+           m_Message == xi::MsgBasic::SkillNoEffect ||
+           m_Message == xi::MsgBasic::ShadowAbsorb ||
+           m_Message == xi::MsgBasic::TargetAnticipates ||
+           m_Message == xi::MsgBasic::RangedAttackMiss;
 }
 
 auto CMobSkill::isAoE() const -> bool
@@ -81,32 +80,32 @@ auto CMobSkill::isSingle() const -> bool
 auto CMobSkill::isTpFreeSkill() const -> bool
 {
     // Do not remove users TP when using the skill
-    return m_Flag & SKILLFLAG_NO_TP_COST;
+    return hasFlag(xi::MobSkillFlag::NoTpCost);
 }
 
 auto CMobSkill::isAstralFlow() const -> bool
 {
-    return m_Flag & SKILLFLAG_ASTRAL_FLOW;
+    return hasFlag(xi::MobSkillFlag::AstralFlow);
 }
 
 auto CMobSkill::isBloodPactRage() const -> bool
 {
     // means it is a BP Rage
-    return m_Flag & SKILLFLAG_BLOODPACT_RAGE;
+    return hasFlag(xi::MobSkillFlag::BloodpactRage);
 }
 
 auto CMobSkill::isBloodPactWard() const -> bool
 {
     // means it is a BP Ward
-    return m_Flag & SKILLFLAG_BLOODPACT_WARD;
+    return hasFlag(xi::MobSkillFlag::BloodpactWard);
 }
 
-void CMobSkill::setID(uint16 id)
+void CMobSkill::setID(const xi::MobSkill id)
 {
     m_ID = id;
 }
 
-void CMobSkill::setMsg(MsgBasic msg)
+void CMobSkill::setMsg(xi::MsgBasic msg)
 {
     m_Message = msg;
 }
@@ -156,7 +155,7 @@ void CMobSkill::setDistance(float distance)
     m_Distance = distance;
 }
 
-void CMobSkill::setFlag(uint16 flag)
+void CMobSkill::setFlag(const xi::MobSkillFlag flag)
 {
     m_Flag = flag;
 }
@@ -188,12 +187,12 @@ void CMobSkill::setActivationTime(timer::duration ActivationTime)
     m_ActivationTime = ActivationTime;
 }
 
-void CMobSkill::setValidTargets(uint16 targ)
+void CMobSkill::setValidTargets(xi::TargetType targ)
 {
     m_ValidTarget = targ;
 }
 
-auto CMobSkill::getID() const -> uint16
+auto CMobSkill::getID() const -> xi::MobSkill
 {
     return m_ID;
 }
@@ -245,19 +244,19 @@ auto CMobSkill::getFinalAnimationSub() -> Maybe<uint8>
     return m_FinalAnimationSub;
 }
 
-auto CMobSkill::getMsg() const -> MsgBasic
+auto CMobSkill::getMsg() const -> xi::MsgBasic
 {
     return m_Message;
 }
 
 auto CMobSkill::getMsgForAction() const -> uint16
 {
-    return getID();
+    return std::to_underlying(getID());
 }
 
-auto CMobSkill::getFlag() const -> uint16
+auto CMobSkill::hasFlag(const xi::MobSkillFlag flag) const -> bool
 {
-    return m_Flag;
+    return (m_Flag & flag) != xi::MobSkillFlag::None;
 }
 
 auto CMobSkill::getAoe() const -> uint8
@@ -300,13 +299,13 @@ auto CMobSkill::getKnockback() const -> Knockback
 
 auto CMobSkill::isDamageMsg() const -> bool
 {
-    return m_Message == MsgBasic::UsesAbilityTakesDamage ||
-           m_Message == MsgBasic::UsesSkillTakesDamage ||
-           m_Message == MsgBasic::UsesSkillHPDrained ||
-           m_Message == MsgBasic::UsesAbilityResistsDamage ||
-           m_Message == MsgBasic::UsesSkillMPDrained ||
-           m_Message == MsgBasic::UsesSkillTPDrained ||
-           m_Message == MsgBasic::TargetTakesDamage;
+    return m_Message == xi::MsgBasic::JaDamage ||
+           m_Message == xi::MsgBasic::Damage ||
+           m_Message == xi::MsgBasic::UsesSkillHpDrained ||
+           m_Message == xi::MsgBasic::UsesAbilityResistsDamage ||
+           m_Message == xi::MsgBasic::SkillDrainMp ||
+           m_Message == xi::MsgBasic::UsesSkillTpDrained ||
+           m_Message == xi::MsgBasic::TargetTakesDamage;
 }
 
 void CMobSkill::setParam(int16 value)
@@ -319,12 +318,12 @@ void CMobSkill::setKnockback(const Knockback knockback)
     m_knockback = knockback;
 }
 
-auto CMobSkill::getValidTargets() const -> uint16
+auto CMobSkill::getValidTargets() const -> xi::TargetType
 {
     return m_ValidTarget;
 }
 
-auto CMobSkill::getAnimationTime() const -> timer::duration
+auto CMobSkill::getAnimationTime() const -> Maybe<timer::duration>
 {
     return m_AnimationTime;
 }

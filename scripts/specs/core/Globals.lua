@@ -118,7 +118,7 @@ function GetAbility(id)
 end
 
 ---@nodiscard
----@param id integer
+---@param id xi.magic.spell
 ---@return CSpell?
 function GetSpell(id)
 end
@@ -423,6 +423,12 @@ end
 ---@param id integer
 ---@return integer
 function GetElevatorState(id)
+end
+
+---@nodiscard
+---@param zoneId xi.zone
+---@return integer?
+function GetVoyageDeparture(zoneId)
 end
 
 ---@nodiscard

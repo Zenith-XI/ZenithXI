@@ -571,7 +571,7 @@ auto CTrustController::RangedAttack(const EntityId target) -> bool
     return false;
 }
 
-auto CTrustController::Cast(const EntityId target, SpellID spellid) -> bool
+auto CTrustController::Cast(const EntityId target, xi::Spell spellid) -> bool
 {
     TracyZoneScoped;
 
@@ -584,7 +584,7 @@ auto CTrustController::Cast(const EntityId target, SpellID spellid) -> bool
 
     auto* PSpell = spell::GetSpell(spellid);
 
-    const auto castTarget = PSpell->getValidTarget() == TARGET_SELF ? EntityId(POwner) : target;
+    const auto castTarget = PSpell->getValidTarget() == xi::TargetType::Self ? EntityId(POwner) : target;
 
     const auto PTarget      = castTarget.resolve<CBattleEntity>();
     const auto PSpellFamily = PSpell->getSpellFamily();

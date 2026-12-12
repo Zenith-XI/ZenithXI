@@ -47,7 +47,7 @@ CLuaMobSkill::CLuaMobSkill(CMobSkill* PSkill)
  *                                                                       *
  ************************************************************************/
 
-void CLuaMobSkill::setMsg(MsgBasic message)
+void CLuaMobSkill::setMsg(xi::MsgBasic message)
 {
     m_PLuaMobSkill->setMsg(message);
 }
@@ -104,12 +104,12 @@ void CLuaMobSkill::setAnimationTime(uint32 newAnimationTime)
     m_PLuaMobSkill->setAnimationTime(std::chrono::milliseconds(newAnimationTime));
 }
 
-auto CLuaMobSkill::getMsg() -> MsgBasic
+auto CLuaMobSkill::getMsg() -> xi::MsgBasic
 {
     return m_PLuaMobSkill->getMsg();
 }
 
-auto CLuaMobSkill::getID() -> uint16
+auto CLuaMobSkill::getID() -> xi::MobSkill
 {
     return m_PLuaMobSkill->getID();
 }
@@ -197,7 +197,7 @@ void CLuaMobSkill::Register()
 
 auto operator<<(std::ostream& os, const CLuaMobSkill& mobskill) -> std::ostream&
 {
-    std::string id = mobskill.m_PLuaMobSkill ? std::to_string(mobskill.m_PLuaMobSkill->getID()) : "nullptr";
+    std::string id = mobskill.m_PLuaMobSkill ? std::to_string(std::to_underlying(mobskill.m_PLuaMobSkill->getID())) : "nullptr";
     return os << "CLuaMobSkill(" << id << ")";
 }
 

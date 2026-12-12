@@ -16,7 +16,7 @@ describe('Item transaction invariants', function()
     end
 
     local function slotOf(itemId)
-        local item = player:findItem(itemId, xi.inventoryLocation.INVENTORY)
+        local item = player:findItem(itemId, xi.inv.INVENTORY)
 
         assert(item, 'expected to be holding item ' .. tostring(itemId))
 
@@ -40,7 +40,7 @@ describe('Item transaction invariants', function()
 
             local slot = slotOf(stackable)
 
-            player.actions:moveItem(xi.inventoryLocation.INVENTORY, slot, xi.inventoryLocation.INVENTORY, 5)
+            player.actions:moveItem(xi.inv.INVENTORY, slot, xi.inv.INVENTORY, 5)
 
             assert(totalHeld(stackable) == stackSize, 'total after split: ' .. tostring(totalHeld(stackable)))
             assertAllFree(stackable)
@@ -51,7 +51,7 @@ describe('Item transaction invariants', function()
 
             local slot = slotOf(stackable)
 
-            player.actions:moveItem(xi.inventoryLocation.INVENTORY, slot, xi.inventoryLocation.INVENTORY, 5)
+            player.actions:moveItem(xi.inv.INVENTORY, slot, xi.inv.INVENTORY, 5)
 
             local split = nil
 
@@ -66,7 +66,7 @@ describe('Item transaction invariants', function()
 
             assert(split, 'the split half was never created')
 
-            player.actions:moveItem(xi.inventoryLocation.INVENTORY, split, xi.inventoryLocation.INVENTORY, 5, slot)
+            player.actions:moveItem(xi.inv.INVENTORY, split, xi.inv.INVENTORY, 5, slot)
 
             assert(totalHeld(stackable) == stackSize, 'total after merge: ' .. tostring(totalHeld(stackable)))
             assertAllFree(stackable)
@@ -94,7 +94,7 @@ describe('Item transaction invariants', function()
 
             assert(full and part, 'expected a full stack and a partial one')
 
-            player.actions:moveItem(xi.inventoryLocation.INVENTORY, part, xi.inventoryLocation.INVENTORY, 5, full)
+            player.actions:moveItem(xi.inv.INVENTORY, part, xi.inv.INVENTORY, 5, full)
 
             assert(totalHeld(stackable) == stackSize + 5, 'total after a merge that does not fit: ' .. tostring(totalHeld(stackable)))
             assertAllFree(stackable)
@@ -105,7 +105,7 @@ describe('Item transaction invariants', function()
             player:addItem(stackable, 4)
             player:addItem(stackable, 4)
 
-            player.actions:sortContainer(xi.inventoryLocation.INVENTORY)
+            player.actions:sortContainer(xi.inv.INVENTORY)
 
             assert(totalHeld(stackable) == 12, 'total after sort: ' .. tostring(totalHeld(stackable)))
             assertAllFree(stackable)
@@ -120,7 +120,7 @@ describe('Item transaction invariants', function()
 
             local slot = slotOf(stackable)
 
-            player.actions:moveItem(xi.inventoryLocation.INVENTORY, slot, xi.inventoryLocation.INVENTORY, 5)
+            player.actions:moveItem(xi.inv.INVENTORY, slot, xi.inv.INVENTORY, 5)
 
             assert(player:getGil() == before, 'gil moved during an item-only operation')
         end)
@@ -140,6 +140,35 @@ describe('Item transaction invariants', function()
             assert(not player:delGil(60), 'the second payment should not have fit')
             assert(player:getGil() == 40, 'gil after one payment: ' .. tostring(player:getGil()))
         end)
+
+        it('spends the whole balance when the cost matches it', function()
+            player:setGil(100)
+
+            assert(player:delGil(100), 'a payment of the exact balance was refused')
+            assert(player:getGil() == 0, 'gil after spending everything: ' .. tostring(player:getGil()))
+        end)
+
+        it('is refused one gil short of the cost', function()
+            player:setGil(99)
+
+            assert(not player:delGil(100), 'a payment one gil short reported success')
+            assert(player:getGil() == 99, 'gil after a refused payment: ' .. tostring(player:getGil()))
+        end)
+
+        it('is refused with an empty purse', function()
+            player:setGil(0)
+
+            assert(not player:delGil(1), 'a payment from an empty purse reported success')
+            assert(player:getGil() == 0, 'gil after a refused payment: ' .. tostring(player:getGil()))
+        end)
+
+        -- Scripts hand out the reward inside "if player:delGil(cost) then", so the result has to be a real boolean
+        it('answers with a boolean either way', function()
+            player:setGil(100)
+
+            assert(player:delGil(500) == false, 'a refused payment did not answer false')
+            assert(player:delGil(100) == true, 'an accepted payment did not answer true')
+        end)
     end)
 
     describe('claims', function()
@@ -147,11 +176,11 @@ describe('Item transaction invariants', function()
         it('marks equipped gear busy and frees it again', function()
             player:addItem(xi.item.BRONZE_AXE)
 
-            local axe = player:findItem(xi.item.BRONZE_AXE, xi.inventoryLocation.INVENTORY)
+            local axe = player:findItem(xi.item.BRONZE_AXE, xi.inv.INVENTORY)
 
             assert(axe, 'the axe was not added')
 
-            player:equipItem(xi.item.BRONZE_AXE, xi.inventoryLocation.INVENTORY, xi.slot.MAIN)
+            player:equipItem(xi.item.BRONZE_AXE, xi.inv.INVENTORY, xi.slot.MAIN)
 
             assert(player:getEquipID(xi.slot.MAIN) == xi.item.BRONZE_AXE, 'the axe was not equipped')
             assert(axe:state() == xi.itemState.EQUIPPED, 'equipped state: ' .. tostring(axe:state()))
@@ -167,11 +196,11 @@ describe('Item transaction invariants', function()
 
             local slot = slotOf(stackable)
 
-            player.actions:dropItem(xi.inventoryLocation.INVENTORY, slot, 2)
+            player.actions:dropItem(xi.inv.INVENTORY, slot, 2)
 
-            assert(not player:findItem(stackable, xi.inventoryLocation.INVENTORY), 'the stack stayed in inventory')
+            assert(not player:findItem(stackable, xi.inv.INVENTORY), 'the stack stayed in inventory')
 
-            local binned = player:findItem(stackable, xi.inventoryLocation.RECYCLEBIN)
+            local binned = player:findItem(stackable, xi.inv.RECYCLE_BIN)
 
             assert(binned, 'the stack reached neither inventory nor the recycle bin')
             assert(binned:state() == xi.itemState.FREE, 'binned state: ' .. tostring(binned:state()))
