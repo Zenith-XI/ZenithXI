@@ -1,0 +1,649 @@
+# Zenith job trait changes: trait power, the level each job gets a rank at, disabled ranks and
+# content gates. Replaces the traits part of sql/TraitsAndJAs.sql, since upstream moved job traits
+# from the `traits` table to data/traits.yaml. The server merges this file over that one.
+#
+# - ranks sets what a rank grants, for every job that has it.
+# - A job rank is written {level: L}, never a bare level, so a content gate it has in core is kept.
+# - content: null ungates a rank, so it is not switched off before we enable its expansion.
+# - A job rank set to null is removed. A rank that no job keeps any more is removed under ranks
+#   too, because the loader rejects a rank that no job gets.
+
+traits:
+  # Trait power changes, all weaker than core.
+
+  critical_attack_bonus:
+    ranks:
+      1: {crit_dmg_increase: 3} # 3%
+      2: {crit_dmg_increase: 5} # 5%
+      3: {crit_dmg_increase: 7} # 7%
+    jobs:
+      war:
+        1: {level: 65, content: null}
+        2: {content: null}
+      thf:
+        1: {level: 45, content: null}
+        2: {level: 60, content: null}
+        3: {level: 71, content: null}
+        4: {content: null}
+      drk:
+        1: {content: null}
+        2: {content: null}
+      dnc:
+        1: {level: 60, content: null}
+        2: {level: 75, content: null}
+        3: {content: null}
+
+  critical_defense_bonus:
+    ranks:
+      1: {crit_def_bonus: 3} # 3%
+      2: {crit_def_bonus: 5} # 5%
+      3: {crit_def_bonus: 7} # 7%
+    jobs:
+      pld:
+        1: {level: 35, content: null}
+        2: {level: 55, content: null}
+        3: {level: 75, content: null}
+        4: {content: null}
+      brd:
+        1: {level: 70, content: null}
+        2: {content: null}
+      drg:
+        1: {level: 50, content: null}
+        2: {level: 75, content: null}
+      pup:
+        1: {level: 70, content: null}
+        2: {content: null}
+
+  damage_limit_plus:
+    ranks:
+      1: {damage_limit: 3} # 3%
+      2: {damage_limit: 5} # 5%
+      3: {damage_limit: 6} # 6%
+      4: {damage_limit: 7} # 7%
+    jobs:
+      war:
+        1: {content: null}
+        2: {level: 75, content: null}
+      mnk:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+      rdm:
+        1: {content: null}
+      thf:
+        1: {content: null}
+      drk:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+      bst:
+        1: {content: null}
+        2: {content: null}
+      rng:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+      sam:
+        1: {content: null}
+        2: {content: null}
+      nin:
+        1: {content: null}
+      drg:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+      pup:
+        1: {content: null}
+        2: {content: null}
+      dnc:
+        1: {content: null}
+        2: {content: null}
+
+  smite:
+    ranks:
+      1: {smite:  7} # 2.73%
+      2: {smite:  9} # 3.52%
+      3: {smite: 11} # 4.3%
+      4: {smite: 13} # 5.08%
+    jobs:
+      war:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+      mnk:
+        1: {content: null}
+        2: {content: null}
+      drk:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+      drg:
+        1: {content: null}
+        2: {content: null}
+      pup:
+        1: {content: null}
+
+  stalwart_soul:
+    ranks:
+      1: {stalwart_soul: 10} # -1% (Souleater 9%)
+      2: {stalwart_soul: 15} # -1.5% (Souleater 8.5%)
+      3: {stalwart_soul: 20} # -2% (Souleater 8%)
+    jobs:
+      drk:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+
+  skillchain_bonus:
+    ranks:
+      1: {skillchainbonus: 3} # 3%
+      2: {skillchainbonus: 5} # 5%
+      3: {skillchainbonus: 7} # 7%
+    jobs:
+      mnk:
+        1: {level: 75, content: null}
+        2: {content: null}
+      sam:
+        1: {level: 60, content: null}
+        2: {level: 75, content: null}
+        3: {content: null}
+      nin:
+        1: {level: 71, content: null}
+        2: {content: null}
+      dnc:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        # Rank 5 (level 97) keeps LSB's abyssea gate: src/test/tests/data/traits_dataset_tests.cpp
+        # ("dancer skillchain bonus reaches rank 5") checks it, and xi_test skips the Lua suite if it fails.
+
+  magic_burst_bonus:
+    ranks:
+      1: {magic_burst_bonus_uncapped: 3} # 3%
+      2: {magic_burst_bonus_uncapped: 5} # 5%
+      3: {magic_burst_bonus_uncapped: 7} # 7%
+    jobs:
+      blm:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+      rdm:
+        1: {level: 65, content: null}
+        2: {content: null}
+      nin:
+        1: {level: 70, content: null}
+        2: {content: null}
+      sch:
+        1: {level: 60, content: null}
+        2: {content: null}
+        3: {content: null}
+
+  # Ranks I and II stay at -2 and -4 damage.
+  # The SQL also moved RDM Shield Def. Bonus I to 70, but RDM has no Shield Def. Bonus, so it is not added.
+  shield_defense_bonus:
+    ranks:
+      3: {shield_def_bonus: 5} # -5 damage
+    jobs:
+      war:
+        1: {level: 50, content: null}
+        2: {level: 70, content: null}
+        3: {content: null}
+      whm:
+        1: {level: 50, content: null}
+        2: {level: 75, content: null}
+      pld:
+        1: {level: 50, content: null}
+        2: {level: 60, content: null}
+        3: {level: 75, content: null}
+        4: {content: null}
+
+  # Rank I stays at 10 TP.
+  shield_mastery:
+    ranks:
+      2: {shield_mastery_tp: 15} # 15 TP
+      3: {shield_mastery_tp: 20} # 20 TP
+    jobs:
+      war:
+        1: {level: 40, content: null}
+        2: {level: 60, content: null}
+        3: {content: null}
+      rdm:
+        1: {level: 50, content: null}
+        2: {content: null}
+      pld:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+
+  tandem_strike:
+    ranks:
+      1: {tandem_strike_power:  5} # +5 Acc/Macc
+      2: {tandem_strike_power: 10} # +10 Acc/Macc
+      3: {tandem_strike_power: 15} # +15 Acc/Macc
+      4: {tandem_strike_power: 20} # +20 Acc/Macc
+    jobs:
+      bst:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+
+  daken:
+    ranks:
+      1: {daken:  6} # 6%
+      2: {daken:  8} # 8%
+      3: {daken: 10} # 10%
+      4: {daken: 12} # 12%
+    jobs:
+      nin:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+
+  # WS Damage Boost IV is disabled.
+  weaponskill_damage_boost:
+    ranks:
+      1: {all_wsdmg_all_hits: 1} # 1%
+      2: {all_wsdmg_all_hits: 2} # 2%
+      3: {all_wsdmg_all_hits: 3} # 3%
+      4: null
+    jobs:
+      drg:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: null
+        5: {content: null}
+        6: {content: null}
+
+  conserve_tp:
+    ranks:
+      1: {conserve_tp:  8} # 8%
+      2: {conserve_tp: 10} # 10%
+      3: {conserve_tp: 12} # 12%
+    jobs:
+      rng:
+        1: {content: null}
+        2: {content: null}
+      drg:
+        1: {level: 35, content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+      dnc:
+        1: {level: 60, content: null}
+        2: {level: 75, content: null}
+        3: {content: null}
+
+  tactical_parry:
+    ranks:
+      1: {tactical_parry: 10} # 10 TP
+      2: {tactical_parry: 20} # 20 TP
+      3: {tactical_parry: 25} # 25 TP
+      4: {tactical_parry: 30} # 30 TP
+    jobs:
+      drk:
+        1: {level: 70, content: null}
+        2: {content: null}
+      nin:
+        1: {level: 55, content: null}
+        2: {level: 75, content: null}
+        3: {content: null}
+      dnc:
+        1: {level: 40, content: null}
+        2: {level: 55, content: null}
+        3: {level: 65, content: null}
+        4: {level: 75, content: null}
+      run:
+        1: {level: 35, content: null}
+        2: {content: null}
+        3: {level: 70, content: null}
+
+  tactical_guard:
+    ranks:
+      1: {tactical_guard: 15} # 15 TP
+      2: {tactical_guard: 30} # 30 TP
+      3: {tactical_guard: 45} # 45 TP
+    jobs:
+      mnk:
+        1: {level: 40, content: null}
+        2: {level: 60, content: null}
+        3: {level: 75, content: null}
+      pup:
+        1: {level: 55, content: null}
+        2: {level: 75, content: null}
+
+  # Job specific level changes
+
+  # Level lowered. Still needs CoP.
+  assassin:
+    jobs:
+      thf:
+        1: {level: 50}
+
+  # Auto Regen II is an Abyssea trait and keeps its Abyssea gate.
+  auto_regen:
+    jobs:
+      whm:
+        2: {level: 75}
+
+  clear_mind:
+    jobs:
+      whm:
+        5: {content: null}
+        6: {content: null}
+      blm:
+        6: {content: null}
+      rdm:
+        4: {content: null}
+      smn:
+        6: {content: null}
+      sch:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+        6: {content: null}
+      geo:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {level: 75, content: null}
+        5: {content: null}
+
+  conserve_mp:
+    jobs:
+      blm:
+        2: {level: 75, content: null}
+        3: {content: null}
+      sch:
+        1: {content: null}
+      geo:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+        6: {content: null}
+        7: {content: null}
+
+  fencer:
+    jobs:
+      war:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+      bst:
+        1: {level: 50, content: null}
+        2: {level: 71, content: null}
+        3: {content: null}
+      brd:
+        1: {level: 58, content: null}
+        2: {content: null}
+
+  # Magic Def. Bonus V keeps its SoA gate.
+  magic_defense_bonus:
+    jobs:
+      run:
+        5: {level: 75}
+
+  max_hp_boost:
+    jobs:
+      war:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+      mnk:
+        5: {content: null}
+        6: {content: null}
+      pld:
+        1: {content: null}
+        2: {content: null}
+      nin:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {level: 75, content: null}
+        5: {content: null}
+      run:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {level: 75, content: null}
+        5: {content: null}
+
+  max_mp_boost:
+    jobs:
+      smn:
+        2: {level: 20}
+        3: {level: 40}
+        4: {level: 50}
+        5: {level: 70, content: null}
+        6: {content: null}
+      sch:
+        1: {content: null}
+        2: {level: 75, content: null}
+      geo:
+        1: {content: null}
+        2: {content: null}
+        3: {level: 75, content: null}
+
+  occult_acumen:
+    jobs:
+      blm:
+        1: {level: 55, content: null}
+        2: {content: null}
+      drk:
+        1: {content: null}
+        2: {level: 55, content: null}
+        3: {level: 65, content: null}
+        4: {content: null}
+        5: {content: null}
+      sch:
+        1: {level: 50, content: null}
+        2: {level: 70, content: null}
+        3: {content: null}
+
+  shield_barrier:
+    jobs:
+      pld:
+        1: {level: 71, content: null}
+
+  # Stout Servant I is an Abyssea trait and keeps its Abyssea gate.
+  stout_servant:
+    jobs:
+      bst:
+        1: {level: 75}
+      pup:
+        1: {level: 75}
+
+  # BST killer traits II
+  amorph_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  aquan_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  beast_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  bird_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  lizard_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  plantoid_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  vermin_killer:
+    jobs:
+      bst:
+        2: {level: 75, content: null}
+
+  # Disabled traits
+
+  # Double Attack II and III are disabled.
+  double_attack:
+    ranks:
+      2: null
+      3: null
+    jobs:
+      war:
+        2: null
+        3: null
+
+  # Dual Wield II and III are disabled for DNC. The job is getting a lot of later traits and job
+  # abilities, and we need to see how it handles them without a free /WAR boost too.
+  # DW III on DNC could be the tipping point on balance.
+  dual_wield:
+    jobs:
+      thf:
+        1: {level: 71, content: null}
+        2: {content: null}
+        3: {content: null}
+      nin:
+        5: {content: null}
+      dnc:
+        1: {content: null}
+        2: null
+        3: null
+        4: {content: null}
+
+  # Max HP Boost II rank I is disabled.
+  max_hp_boost_ii:
+    ranks:
+      1: null
+    jobs:
+      mnk:
+        1: null
+
+  # Content gates removed
+
+  attack_bonus:
+    jobs:
+      war:
+        2: {content: null}
+        3: {content: null}
+      drk:
+        5: {content: null}
+        6: {content: null}
+        7: {content: null}
+        8: {content: null}
+      drg:
+        2: {content: null}
+
+  blood_boon:
+    jobs:
+      smn:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+
+  # TODO: Dead Aim at +3%, +5% and +7% critical hit damage, SAM Dead Aim I at 65 and COR Dead Aim I
+  # at 60. True Shot I and II at +2% and +3% damage, RNG True Shot I at 65 and II at 75, COR True
+  # Shot I at 71. Not yet implemented.
+  dead_aim:
+    jobs:
+      rng:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+        6: {content: null}
+
+  defense_bonus:
+    jobs:
+      war:
+        2: {content: null}
+        3: {content: null}
+      pld:
+        5: {content: null}
+        6: {content: null}
+
+  divine_benison:
+    jobs:
+      whm:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+
+  elemental_celerity:
+    jobs:
+      blm:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+      geo:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+
+  inquartata:
+    jobs:
+      run:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+
+  tandem_blow:
+    jobs:
+      bst:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+
+  tenacity:
+    jobs:
+      run:
+        1: {content: null}
+        2: {content: null}
+        3: {content: null}
+        4: {content: null}
+        5: {content: null}
+        6: {content: null}
+
+  tranquil_heart:
+    jobs:
+      whm:
+        1: {content: null}
+      rdm:
+        1: {content: null}
+      sch:
+        1: {content: null}

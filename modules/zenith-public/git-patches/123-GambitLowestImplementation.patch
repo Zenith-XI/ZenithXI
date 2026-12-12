@@ -4,7 +4,7 @@ spell-family filter, but it returns the first castable match (spell lists load O
 min_level), so LOWEST honours its spell-family argument the same way HIGHEST does.
 ---
 diff --git a/src/map/ai/helpers/gambits_container.cpp b/src/map/ai/helpers/gambits_container.cpp
-index df990646d7..baa5a14625 100644
+index 65b62949b4..00fac165c8 100644
 --- a/src/map/ai/helpers/gambits_container.cpp
 +++ b/src/map/ai/helpers/gambits_container.cpp
 @@ -338,8 +338,7 @@ auto CGambitsContainer::Tick(timer::time_point tick) -> Task<void>
@@ -13,27 +13,27 @@ index df990646d7..baa5a14625 100644
              {
 -                // Not implemented yet: treat as unavailable
 -                return std::nullopt;
-+                return POwner->SpellContainer->GetWorstAvailable(static_cast<SPELLFAMILY>(action.select_arg));
++                return POwner->SpellContainer->GetWorstAvailable(static_cast<xi::SpellFamily>(action.select_arg));
              }
              else if (action.select == G_SELECT::BEST_INDI)
              {
 diff --git a/src/map/mob_spell_container.cpp b/src/map/mob_spell_container.cpp
-index 908ceaa99c..84ffbfc151 100644
+index 5cb31db9c9..df16100744 100644
 --- a/src/map/mob_spell_container.cpp
 +++ b/src/map/mob_spell_container.cpp
-@@ -188,6 +188,40 @@ auto CMobSpellContainer::GetBestAvailable(SPELLFAMILY family) -> Maybe<SpellID>
-     return (!matches.empty()) ? Maybe<SpellID>{ matches.back() } : std::nullopt;
+@@ -197,6 +197,40 @@ auto CMobSpellContainer::GetBestAvailable(xi::SpellFamily family) -> Maybe<xi::S
+     return matches.back();
  }
  
 +// Used in Gambits: the mirror of GetBestAvailable. Spell lists load ORDER BY min_level,
 +// so the first castable match is the lowest tier.
-+auto CMobSpellContainer::GetWorstAvailable(SPELLFAMILY family) -> Maybe<SpellID>
++auto CMobSpellContainer::GetWorstAvailable(xi::SpellFamily family) -> Maybe<xi::Spell>
 +{
-+    auto searchInList = [&](const std::vector<SpellID>& list) -> Maybe<SpellID>
++    auto searchInList = [&](const std::vector<xi::Spell>& list) -> Maybe<xi::Spell>
 +    {
 +        for (const auto id : list)
 +        {
-+            const bool sameFamily = family == SPELLFAMILY_NONE || spell::GetSpell(id)->getSpellFamily() == family;
++            const bool sameFamily = family == xi::SpellFamily::None || spell::GetSpell(id)->getSpellFamily() == family;
 +            if (sameFamily && GetAvailable(id))
 +            {
 +                return id;
@@ -43,7 +43,7 @@ index 908ceaa99c..84ffbfc151 100644
 +        return std::nullopt;
 +    };
 +
-+    if (family == SPELLFAMILY_NONE)
++    if (family == xi::SpellFamily::None)
 +    {
 +        return searchInList(m_damageList);
 +    }
@@ -59,18 +59,18 @@ index 908ceaa99c..84ffbfc151 100644
 +    return std::nullopt;
 +}
 +
- auto CMobSpellContainer::GetBestIndiSpell(CBattleEntity* PTarget) -> Maybe<SpellID>
+ auto CMobSpellContainer::GetBestIndiSpell(CBattleEntity* PTarget) -> Maybe<xi::Spell>
  {
      auto mJob          = PTarget->GetMJob();
 diff --git a/src/map/mob_spell_container.h b/src/map/mob_spell_container.h
-index 4a19f82618..123c5ce54d 100644
+index 56ea1a1519..56b2ef39f0 100644
 --- a/src/map/mob_spell_container.h
 +++ b/src/map/mob_spell_container.h
 @@ -65,6 +65,7 @@ public:
  
-     auto GetAvailable(SpellID spellId) -> Maybe<SpellID>;
-     auto GetBestAvailable(SPELLFAMILY family) -> Maybe<SpellID>;
-+    auto GetWorstAvailable(SPELLFAMILY family) -> Maybe<SpellID>;
-     auto GetBestIndiSpell(CBattleEntity* PMaster) -> Maybe<SpellID>;
-     auto GetBestEntrustedSpell(CBattleEntity* PMaster) -> Maybe<SpellID>;
-     auto GetBestAgainstTargetWeakness(CBattleEntity* PTarget, SpellID spellId) -> Maybe<SpellID>;
+     auto GetAvailable(xi::Spell spellId) -> Maybe<xi::Spell>;
+     auto GetBestAvailable(xi::SpellFamily family) -> Maybe<xi::Spell>;
++    auto GetWorstAvailable(xi::SpellFamily family) -> Maybe<xi::Spell>;
+     auto GetBestIndiSpell(CBattleEntity* PMaster) -> Maybe<xi::Spell>;
+     auto GetBestEntrustedSpell(CBattleEntity* PMaster) -> Maybe<xi::Spell>;
+     auto GetBestAgainstTargetWeakness(CBattleEntity* PTarget, xi::Spell spellId) -> Maybe<xi::Spell>;

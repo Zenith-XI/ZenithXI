@@ -33,7 +33,7 @@ end
 
 -- Check if player already has Mog Satchel unlocked
 local function hasSatchelUnlocked(player)
-    return player:getContainerSize(xi.inv.MOGSATCHEL) > 0
+    return player:getContainerSize(xi.inv.MOG_SATCHEL) > 0
 end
 
 -- Play Bagotrix's answer to a menu choice.
@@ -70,7 +70,7 @@ local function processPurchase(player, npcName)
 
     -- Atomic transaction: deduct gil and grant satchel together
     player:delGil(price)
-    player:changeContainerSize(xi.inv.MOGSATCHEL, 80)
+    player:changeContainerSize(xi.inv.MOG_SATCHEL, 80)
 
     -- Success dialog using LQS.event for proper sequencing
     reply(player, {

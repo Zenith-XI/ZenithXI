@@ -6,7 +6,7 @@ require('modules/module_utils')
 -----------------------------------
 local m = Module:new('a-t_ajido_marujido_override')
 
-m:addOverride('xi.actions.spells.trust.ajido-marujido.onMobSpawn', function(trust)
+m:addOverride('xi.actions.spells.trust.ajido_marujido.onMobSpawn', function(trust)
     xi.trust.teamworkMessage(trust, {
         [xi.magic.spell.SHANTOTTO] = xi.trust.messageOffset.TEAMWORK_1,
         [xi.magic.spell.STAR_SIBYL] = xi.trust.messageOffset.TEAMWORK_2,

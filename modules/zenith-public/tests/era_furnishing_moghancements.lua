@@ -21,8 +21,8 @@ describe('Zenith era furnishing Moghancements', function()
 
     local function place(itemId, x)
         player:addItem(itemId)
-        player.actions:moveItem(xi.inv.INVENTORY, player:findItem(itemId, xi.inv.INVENTORY):getSlotID(), xi.inv.MOGSAFE, 1)
-        player.actions:placeFurniture(xi.inv.MOGSAFE, player:findItem(itemId, xi.inv.MOGSAFE):getSlotID(), x, 0)
+        player.actions:moveItem(xi.inv.INVENTORY, player:findItem(itemId, xi.inv.INVENTORY):getSlotID(), xi.inv.MOG_SAFE, 1)
+        player.actions:placeFurniture(xi.inv.MOG_SAFE, player:findItem(itemId, xi.inv.MOG_SAFE):getSlotID(), x, 0)
         player.actions:finishFurnishing()
     end
 

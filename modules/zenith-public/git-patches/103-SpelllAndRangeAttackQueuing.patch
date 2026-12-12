@@ -1,5 +1,5 @@
 diff --git a/src/map/ai/ai_container.cpp b/src/map/ai/ai_container.cpp
-index b7a1a433f0..edef9901db 100644
+index e0817036b2..b30a9c4c16 100644
 --- a/src/map/ai/ai_container.cpp
 +++ b/src/map/ai/ai_container.cpp
 @@ -445,6 +445,14 @@ auto CAIContainer::GetController() const -> CController*
@@ -10,7 +10,7 @@ index b7a1a433f0..edef9901db 100644
 +{
 +    m_queuedRangedAttack = EntityId{};
 +    m_queuedSpellTarget  = EntityId{};
-+    m_queuedSpell        = SpellID{};
++    m_queuedSpell        = xi::Spell{};
 +    m_queuedAt           = {};
 +}
 +
@@ -28,7 +28,7 @@ index b7a1a433f0..edef9901db 100644
      // no Cleanup ran, so clear the engaged flags by hand. Internal_Engage skips anything that still looks engaged, leaving it with nothing to swing with.
      if (auto* battle = dynamic_cast<CBattleEntity*>(PEntity); battle && battle->animation == xi::Animation::Attack)
      {
-@@ -561,6 +573,35 @@ auto CAIContainer::Tick(const timer::time_point tick) -> Task<void>
+@@ -567,6 +579,35 @@ auto CAIContainer::Tick(const timer::time_point tick) -> Task<void>
          Inactive(0ms, false);
      }
  
@@ -65,10 +65,10 @@ index b7a1a433f0..edef9901db 100644
  
      // nothing is executing now, so the states retired this tick can go.
 diff --git a/src/map/ai/ai_container.h b/src/map/ai/ai_container.h
-index 1866559a4b..5b13c4954c 100644
+index 3fd7035588..462b87092c 100644
 --- a/src/map/ai/ai_container.h
 +++ b/src/map/ai/ai_container.h
-@@ -128,6 +128,18 @@ public:
+@@ -131,6 +131,18 @@ public:
      // pathfinder, not guaranteed to be implemented
      std::unique_ptr<CPathFind> PathFind;
  
@@ -79,7 +79,7 @@ index 1866559a4b..5b13c4954c 100644
 +
 +    EntityId          m_queuedRangedAttack{};
 +    EntityId          m_queuedSpellTarget{};
-+    SpellID           m_queuedSpell{};
++    xi::Spell         m_queuedSpell{};
 +    timer::time_point m_queuedAt{};
 +
 +    void ClearQueuedAction();
@@ -88,7 +88,7 @@ index 1866559a4b..5b13c4954c 100644
      // input controller
      std::unique_ptr<CController> Controller;
 diff --git a/src/map/ai/controllers/player_controller.cpp b/src/map/ai/controllers/player_controller.cpp
-index dcf8de99a0..8e498d506f 100644
+index c1c8d58b4c..3d99fa7f0c 100644
 --- a/src/map/ai/controllers/player_controller.cpp
 +++ b/src/map/ai/controllers/player_controller.cpp
 @@ -23,6 +23,8 @@
@@ -97,11 +97,11 @@ index dcf8de99a0..8e498d506f 100644
  #include "ai/ai_container.h"
 +#include "ai/states/magic_state.h"
 +#include "ai/states/range_state.h"
+ #include "data/enums/msg_basic.h"
  #include "entities/char_entity.h"
- #include "enums/msg_basic.h"
  #include "items/item_weapon.h"
-@@ -52,6 +54,25 @@ auto CPlayerController::Tick(timer::time_point /*tick*/) -> Task<void>
- auto CPlayerController::Cast(const EntityId target, SpellID spellid) -> bool
+@@ -50,6 +52,25 @@ auto CPlayerController::Tick(timer::time_point /*tick*/) -> Task<void>
+ auto CPlayerController::Cast(const EntityId target, xi::Spell spellid) -> bool
  {
      auto* PChar = static_cast<CCharEntity*>(POwner);
 +
@@ -119,14 +119,14 @@ index dcf8de99a0..8e498d506f 100644
 +        }
 +
 +        // Still casting, send wait message
-+        PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, MsgBasic::WaitLonger);
++        PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, xi::MsgBasic::WaitLonger);
 +        return false;
 +    }
 +
      if (canAct() && !PChar->PRecastContainer->HasRecast(xi::RecastType::Magic, static_cast<xi::Recast>(spellid), 0s))
      {
          if (const auto PTarget = target.resolve<CBattleEntity>(); PTarget && PTarget->PAI->IsUntargetable())
-@@ -235,6 +256,25 @@ auto CPlayerController::Ability(EntityId target, const uint16 abilityid) -> bool
+@@ -233,6 +254,25 @@ auto CPlayerController::Ability(EntityId target, const uint16 abilityid) -> bool
  auto CPlayerController::RangedAttack(const EntityId target) -> bool
  {
      auto* PChar = static_cast<CCharEntity*>(POwner);
@@ -138,14 +138,14 @@ index dcf8de99a0..8e498d506f 100644
 +        {
 +            // Queue the ranged attack during animation phase
 +            PChar->PAI->m_queuedRangedAttack = target;
-+            PChar->PAI->m_queuedSpell        = SpellID{};
++            PChar->PAI->m_queuedSpell        = xi::Spell{};
 +            PChar->PAI->m_queuedSpellTarget  = EntityId{};
 +            PChar->PAI->m_queuedAt           = timer::now();
 +            return true;
 +        }
 +
 +        // Still shooting, send wait message
-+        PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, MsgBasic::WaitLonger);
++        PChar->pushPacket<GP_SERV_COMMAND_BATTLE_MESSAGE>(PChar, PChar, 0, 0, xi::MsgBasic::WaitLonger);
 +        return false;
 +    }
 +

@@ -1,8 +1,8 @@
 diff --git a/src/map/ai/states/attack_state.cpp b/src/map/ai/states/attack_state.cpp
-index fd7d52f97e..2f4938d55f 100644
+index 81c9d22c93..482b767017 100644
 --- a/src/map/ai/states/attack_state.cpp
 +++ b/src/map/ai/states/attack_state.cpp
-@@ -134,8 +134,8 @@ void CAttackState::UpdateTarget(const EntityId& target)
+@@ -172,8 +172,8 @@ void CAttackState::UpdateTarget(const EntityId& target)
              {
                  for (auto&& PPotentialTarget : PChar->SpawnMOBList)
                  {
@@ -12,4 +12,4 @@ index fd7d52f97e..2f4938d55f 100644
 +                        distance(PChar->loc.p, PPotentialTarget.second->loc.p) <= 20.0f)
                      {
                          std::unique_ptr<CBasicPacket> errMsg;
-                         if (PChar->IsValidTarget(EntityId(PPotentialTarget.second), TARGET_ENEMY, errMsg))
+                         if (PChar->IsValidTarget(EntityId(PPotentialTarget.second), xi::TargetType::Enemy, errMsg))

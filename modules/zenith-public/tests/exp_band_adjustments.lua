@@ -57,7 +57,7 @@ describe('Zenith EXP band caps', function()
         xi.test.world:skipTime(6) -- item_usable.useDelay: usable 5 s after it is equipped
 
         local band = player:findItem(xi.item.CHARIOT_BAND)
-        player.actions:useItem(player, band:getSlotID(), xi.inventoryLocation.INVENTORY)
+        player.actions:useItem(player, band:getSlotID(), xi.inv.INVENTORY)
         for _ = 1, 5 do
             xi.test.world:skipTime(2)
         end

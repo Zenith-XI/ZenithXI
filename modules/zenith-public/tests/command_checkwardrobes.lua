@@ -81,9 +81,9 @@ describe('Zenith checkwardrobes command', function()
         who:setLevel(10)
 
         -- A test character starts with the stock 80-slot bags, which an award cannot grow past
-        who:changeContainerSize(xi.inv.WARDROBE2, -10)
+        who:changeContainerSize(xi.inv.WARDROBE_2, -10)
 
-        local size = who:getContainerSize(xi.inv.WARDROBE2)
+        local size = who:getContainerSize(xi.inv.WARDROBE_2)
         assert(size + 2 <= 80, string.format('precondition: Mog Wardrobe 2 is too large (%d) to grow by 2', size))
 
         return who, size
@@ -96,7 +96,7 @@ describe('Zenith checkwardrobes command', function()
 
         local lines = say(player, '!checkwardrobes')
 
-        local newSize = player:getContainerSize(xi.inv.WARDROBE2)
+        local newSize = player:getContainerSize(xi.inv.WARDROBE_2)
         assert(newSize == size + 2, string.format('Mog Wardrobe 2: expected %d slots after the check, got %d (lines: %s)', size + 2, newSize, table.concat(lines, ' / ')))
 
         local expected =
@@ -122,7 +122,7 @@ describe('Zenith checkwardrobes command', function()
         say(player, '!checkwardrobes')
         local lines = say(player, '!checkwardrobes')
 
-        local newSize = player:getContainerSize(xi.inv.WARDROBE2)
+        local newSize = player:getContainerSize(xi.inv.WARDROBE_2)
         assert(newSize == size + 2, string.format('Mog Wardrobe 2: expected %d slots after two checks, got %d', size + 2, newSize))
         assert(hasLine(lines, '  * Reach Level 10 (+1)'), string.format('the second check no longer lists "Reach Level 10" (lines: %s)', table.concat(lines, ' / ')))
         assert(not hasLine(lines, 'Newly awarded: 2'), 'the second check awarded the same unlocks again')
@@ -133,12 +133,12 @@ describe('Zenith checkwardrobes command', function()
         player:setGMLevel(1)
 
         local other, size = spawnWithPendingLevelUnlocks()
-        local gmSize = player:getContainerSize(xi.inv.WARDROBE2)
+        local gmSize = player:getContainerSize(xi.inv.WARDROBE_2)
 
         local lines = say(player, string.format('!checkwardrobes %s', other:getName()))
 
-        assert(other:getContainerSize(xi.inv.WARDROBE2) == size + 2, string.format('the named player\'s Mog Wardrobe 2 did not grow by 2 (lines: %s)', table.concat(lines, ' / ')))
-        assert(player:getContainerSize(xi.inv.WARDROBE2) == gmSize, 'the GM\'s own Mog Wardrobe 2 changed')
+        assert(other:getContainerSize(xi.inv.WARDROBE_2) == size + 2, string.format('the named player\'s Mog Wardrobe 2 did not grow by 2 (lines: %s)', table.concat(lines, ' / ')))
+        assert(player:getContainerSize(xi.inv.WARDROBE_2) == gmSize, 'the GM\'s own Mog Wardrobe 2 changed')
 
         local header = string.format('Wardrobe Unlocks for %s', other:getName())
         assert(hasLine(lines, header), string.format('missing header "%s" (lines: %s)', header, table.concat(lines, ' / ')))
@@ -161,11 +161,11 @@ describe('Zenith checkwardrobes command', function()
         player:setGMLevel(0)
 
         say(player, '!checkwardrobes')
-        assert(player:getContainerSize(xi.inv.WARDROBE2) == size, 'a level 0 player ran the level 1 command')
+        assert(player:getContainerSize(xi.inv.WARDROBE_2) == size, 'a level 0 player ran the level 1 command')
 
         -- the same line works at level 1, so the refusal above is the permission check
         player:setGMLevel(1)
         say(player, '!checkwardrobes')
-        assert(player:getContainerSize(xi.inv.WARDROBE2) == size + 2, 'precondition: !checkwardrobes did nothing at GM level 1')
+        assert(player:getContainerSize(xi.inv.WARDROBE_2) == size + 2, 'precondition: !checkwardrobes did nothing at GM level 1')
     end)
 end)
