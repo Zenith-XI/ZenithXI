@@ -7,3 +7,18 @@ templates:
 
   Wake_Warder_Wanda:
     content: none
+
+# Relocate individual goblin spawns without changing their shared regions or slots.
+spawns:
+  17260563: # Goblin_Butcher
+    region: null
+    at: [-403.1764, -4.2923, -260.9354]
+  17260588: # Goblin_Ambusher
+    region: null
+    at: [-279.2702, -16.0000, -118.4211]
+  17260769: # Goblin_Mugger
+    region: null
+    at: [38.3572, 0.2581, -169.1836]
+  17260770: # Goblin_Leecher
+    region: null
+    at: [86.1569, 0.0845, -172.4448]
