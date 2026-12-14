@@ -24,7 +24,7 @@ zxi.mobHelpers.getRespawnVarName = function(mob, mobId)
     return fmt(template, mob:getName(), mob:getID())
 end
 
-zxi.mobHelpers.zoneInitReposition = function(zone, mobList)
+zxi.mobHelpers.zoneInitReposition = function(zone, mobList, sortById)
     if not zone or type(mobList) ~= 'table' then
         print('zxi.mobHelpers.zoneInitReposition: invalid parameters specified')
         print('Zone:', zone)
@@ -36,7 +36,16 @@ zxi.mobHelpers.zoneInitReposition = function(zone, mobList)
         -- query all spawns of this mob in the zone
         local entities = zone:queryEntitiesByName(mobName)
 
-        if #entities > 0 then
+        if cfg.expectedCount and #entities ~= cfg.expectedCount then
+            print(fmt('zxi.mobHelpers.zoneInitReposition: {} expected {} spawns, found {}; skipping cull', mobName, cfg.expectedCount, #entities))
+        elseif #entities > 0 then
+            -- Index-based region selections require a stable order. Leave existing callers unchanged.
+            if sortById then
+                table.sort(entities, function(a, b)
+                    return a:getID() < b:getID()
+                end)
+            end
+
             -- if limit is zero disable all spawns for given mobName
             if cfg.limit and cfg.limit == 0 then
                 for _, mob in ipairs(entities) do

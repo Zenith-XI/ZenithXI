@@ -145,6 +145,74 @@ describe('Zenith mob helpers', function()
         assert(#disallowed == 3, string.format('expected 3 spawns culled, got %d', #disallowed))
     end)
 
+    it('keeps the same IDs with shuffled queries when sorting is requested', function()
+        local zone, mobs = fakeZone('Test_Mob', 5)
+        mobs[1], mobs[5] = mobs[5], mobs[1]
+        mobs[2], mobs[4] = mobs[4], mobs[2]
+
+        helpers().zoneInitReposition(zone, { ['Test_Mob'] = { expectedCount = 5, limit = { 2, 5 } } }, true)
+
+        local expected = { [1001] = true, [1003] = true, [1004] = true }
+        local despawnedSet = idSet(despawned)
+        local disallowedSet = idSet(disallowed)
+        assert(#despawned == 3 and #disallowed == 3, 'expected exactly three removals')
+        for id = 1001, 1005 do
+            assert(despawnedSet[id] == expected[id], string.format('wrong despawn decision for %d', id))
+            assert(disallowedSet[id] == expected[id], string.format('wrong respawn decision for %d', id))
+        end
+    end)
+
+    it('preserves query order when sorting is omitted', function()
+        local zone, mobs = fakeZone('Test_Mob', 3)
+        mobs[1], mobs[3] = mobs[3], mobs[1]
+
+        helpers().zoneInitReposition(zone, { ['Test_Mob'] = { limit = 1 } })
+
+        local expected = { [1001] = true, [1002] = true }
+        local despawnedSet = idSet(despawned)
+        local disallowedSet = idSet(disallowed)
+        assert(#despawned == 2 and #disallowed == 2, 'expected exactly two removals')
+        for id = 1001, 1003 do
+            assert(despawnedSet[id] == expected[id], string.format('wrong legacy despawn decision for %d', id))
+            assert(disallowedSet[id] == expected[id], string.format('wrong legacy respawn decision for %d', id))
+        end
+    end)
+
+    it('skips only the mismatched family without despawning or repositioning it', function()
+        local zone, mobs = fakeZone('Test_Mob', 3)
+        local otherMob = fakeMob(2001)
+        local query = zone.queryEntitiesByName
+
+        function zone:queryEntitiesByName(name)
+            if name == 'Other_Mob' then
+                return { otherMob }
+            end
+
+            return query(self, name)
+        end
+
+        for _, expectedCount in ipairs({ 2, 4 }) do
+            despawned = {}
+            disallowed = {}
+            helpers().zoneInitReposition(zone,
+            {
+                ['Test_Mob'] =
+                {
+                    expectedCount = expectedCount,
+                    limit = 1,
+                    pos = { [1] = { x = 10, y = 0, z = 10, rot = 0 } },
+                },
+                ['Other_Mob'] = { expectedCount = 1, limit = 0 },
+            }, true)
+
+            assert(#despawned == 1 and despawned[1] == 2001, 'only the matching family should be despawned')
+            assert(#disallowed == 1 and disallowed[1] == 2001, 'only the matching family should have respawn disabled')
+            for _, mob in ipairs(mobs) do
+                assert(mob.pos == nil and mob.spawn == nil, 'a mismatched spawn was moved')
+            end
+        end
+    end)
+
     it('moves a spawn that has a position override', function()
         local zone, mobs = fakeZone('Test_Mob', 2)
 
