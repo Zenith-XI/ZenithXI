@@ -643,7 +643,7 @@ local npcOverrides =
         ['Hasim'] =
         {
             shopDialog = 'WAAG_DEEG_SHOP_DIALOG',
-            stock50 =
+            stock =
             {
                 { xi.item.SCROLL_OF_BARSTONE,         156 },
                 { xi.item.SCROLL_OF_BARWATER,         360 },
@@ -657,13 +657,21 @@ local npcOverrides =
                 { xi.item.SCROLL_OF_BARFIRA,         1760 },
                 { xi.item.SCROLL_OF_BARBLIZZARA,     3624 },
                 { xi.item.SCROLL_OF_BARTHUNDRA,      5754 },
-                { xi.item.SCROLL_OF_CURE_IV,        23400 },
-                { xi.item.SCROLL_OF_CURAGA_II,      11200 },
-                { xi.item.SCROLL_OF_PROTECT_III,    32000 },
                 { xi.item.SCROLL_OF_PROTECTRA_II,    7074 },
-                { xi.item.SCROLL_OF_PROTECTRA_III,  19200 },
                 { xi.item.SCROLL_OF_SHELLRA,         1760 },
+            },
+            stock40after = xi.item.SCROLL_OF_BARTHUNDRA,
+            stock40 =
+            {
+                { xi.item.SCROLL_OF_CURAGA_II,      11200 },
                 { xi.item.SCROLL_OF_SHELLRA_II,     14080 },
+            },
+            stock50after = xi.item.SCROLL_OF_BARTHUNDRA,
+            stock50 =
+            {
+                { xi.item.SCROLL_OF_CURE_IV,        23400 },
+                { xi.item.SCROLL_OF_PROTECT_III,    32000 },
+                { xi.item.SCROLL_OF_PROTECTRA_III,  19200 },
             },
             stock55 =
             {
