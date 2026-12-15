@@ -42,6 +42,8 @@ LQS/cpp
 LQS/lib
 LQS/commands
 
+custom/cpp/ah_pagination.cpp
+
 zenith-public/cpp
 zenith-public/sql
 # zenith-private/cpp
