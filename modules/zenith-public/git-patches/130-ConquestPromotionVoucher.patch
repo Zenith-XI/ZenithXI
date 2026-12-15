@@ -1,0 +1,27 @@
+Prioritise the Conquest Promotion Voucher over conquest points when purchasing an EXP ring.
+---
+diff --git a/scripts/globals/conquest.lua b/scripts/globals/conquest.lua
+index 77bd1c3..65ec10b 100644
+--- a/scripts/globals/conquest.lua
++++ b/scripts/globals/conquest.lua
+@@ -1557,15 +1557,15 @@ local function handlePurchuase(player, option, pNation, pRank, guardNation, mOff
+         end
+     end
+ 
+-    if player:getCP() >= price then
+-        if npcUtil.giveItem(player, stock.item) then
+-            player:delCP(price)
+-        end
+-    elseif isEXPRing and player:hasKeyItem(xi.keyItem.CONQUEST_PROMOTION_VOUCHER) then
++    if isEXPRing and player:hasKeyItem(xi.keyItem.CONQUEST_PROMOTION_VOUCHER) then
+         if npcUtil.giveItem(player, stock.item) then
+             player:delKeyItem(xi.keyItem.CONQUEST_PROMOTION_VOUCHER)
+             player:setCharVar('CONQUEST_RING_RECHARGE', 1, NextConquestTally())
+         end
++    elseif player:getCP() >= price then
++        if npcUtil.giveItem(player, stock.item) then
++            player:delCP(price)
++        end
+     else
+         player:messageSpecial(mOffset + 62, 0, 0, stock.item) -- 'You do not have enough conquest points to purchase the <item>.'
+         return
