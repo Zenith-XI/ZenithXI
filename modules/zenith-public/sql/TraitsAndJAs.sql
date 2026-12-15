@@ -99,7 +99,7 @@ UPDATE `abilities` SET `recastTime` = 600 WHERE name = 'ancient_circle'; -- 10 M
 UPDATE `abilities` SET `level` = 40, `content_tag`= 'ROTZ' WHERE `name` = 'smiting_breath';
 UPDATE `abilities` SET `level` = 60, `content_tag`= 'COP' WHERE `name` = 'steady_wing';
 -- UPDATE `abilities` SET `level` = 65, `content_tag`= 'TOAU' WHERE `name` = 'spirit_bond'; -- TODO: 50% damage split needs to be coded
-UPDATE `abilities` SET `level` = 70, `recastTime`= 90, `content_tag`= 'ROTZ' WHERE `name` = 'restoring_breath'; -- Recast changed from 60 to 90
+UPDATE `abilities` SET `level` = 70, `recastTime`= 180, `content_tag`= 'ROTZ' WHERE `name` = 'restoring_breath'; -- Recast changed from 60 to 180
 UPDATE `abilities` SET `level` = 75, `content_tag`= 'ROTZ' WHERE `name` = 'dragon_breaker';
 
 -- SMN
