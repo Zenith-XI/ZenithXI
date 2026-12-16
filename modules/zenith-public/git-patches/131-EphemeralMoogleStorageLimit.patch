@@ -1,0 +1,33 @@
+diff --git a/scripts/globals/hobbies/crafting/ephemeral_moogle.lua b/scripts/globals/hobbies/crafting/ephemeral_moogle.lua
+index ae5a3f6..7046a8b 100644
+--- a/scripts/globals/hobbies/crafting/ephemeral_moogle.lua
++++ b/scripts/globals/hobbies/crafting/ephemeral_moogle.lua
+@@ -6,6 +6,12 @@ require('scripts/globals/npc_util')
+ xi = xi or {}
+ xi.crafting = xi.crafting or {}
+ 
++local storageLimit = 144
++
++xi.crafting.getEphemeralMoogleStorageLimit = function()
++    return storageLimit
++end
++
+ -- Event ID each moogle uses. TODO: Mog Garden moogle.
+ local moogleEventTable =
+ {
+@@ -61,13 +67,13 @@ xi.crafting.ephemeralMoogleOnTrade = function(player, npc, trade)
+         local entry = crystalTable[i]
+ 
+         -- Check how far from crystal cap we are.
+-        local availablePoints = 5000 - player:getCurrency(entry.currency)
++        local availablePoints = math.max(0, storageLimit - player:getCurrency(entry.currency))
+ 
+         -- Handle Clusters.
+         local clusterQuantity = trade:getItemQty(entry.cluster)                              -- Current total clusters of an element in trade.
+         local clusterLimit    = math.floor(availablePoints / 12)                             -- Max amount of clusters that we can fit in storage.
+         clusterQuantity       = utils.clamp(clusterQuantity, 0, clusterLimit)                -- Limit current clusters in trade if we are limited by storage cap.
+-        availablePoints       = utils.clamp(availablePoints - clusterQuantity * 12, 0, 5000) -- Reduce currency limit tracking (For crystals of the same element).
++        availablePoints       = utils.clamp(availablePoints - clusterQuantity * 12, 0, storageLimit) -- Reduce currency limit tracking (For crystals of the same element).
+ 
+         if clusterQuantity > 0 then
+             trade:confirmItem(entry.cluster, clusterQuantity)
