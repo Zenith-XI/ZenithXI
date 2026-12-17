@@ -9,6 +9,7 @@
 --     Ether 1952 (base 4832), pet food added, and rank-6 bonus wares such as Pineapple Juice 650.
 --   Macchi Gazlitah (Ru'Lude Gardens), leveling Kid Mithra shop: no Refresh II, milk 500 / 400 / 250 by
 --     shop level (base 300 / 150 / 100).
+--   Sororo, Hortense, Benaige, Shilah and Hasim: expansion and level-cap stock restrictions.
 -- Prices are the raw stock values handed to xi.shop.*, before fame or rank adjustment.
 
 describe('Zenith vendor overrides', function()
@@ -33,7 +34,14 @@ describe('Zenith vendor overrides', function()
 
     local function assertPrice(stock, itemId, expected, label)
         local price = priceOf(stock, itemId)
-        assert(price == expected, string.format('expected %s at %d, got %s', label, expected, tostring(price)))
+        assert(price == expected, string.format('expected %s at %s, got %s', label, tostring(expected), tostring(price)))
+    end
+
+    -- Stock is assembled when the module loads, so use the server's startup settings.
+    local function expansionEnabled(expansion)
+        local setting = xi.settings.main['ENABLE_' .. expansion]
+
+        return setting == 1 or setting == true
     end
 
     describe('in Mhaura', function()
@@ -72,6 +80,84 @@ describe('Zenith vendor overrides', function()
             assertPrice(stock, xi.item.ETHER, 1775, 'Ether (base 4786)')
             assertPrice(stock, xi.item.FLASK_OF_EYE_DROPS, 700, 'Eye Drops (base 2595)')
             assert(shop.calls[1].args[3] == xi.nation.BASTOK, 'Olwyn\'s shop is not a Bastok nation shop')
+        end)
+
+        it('Sororo sells Repose only with WotG enabled', function()
+            local shop = spy('xi.shop.nation')
+
+            player.entities:gotoAndTrigger('Sororo')
+
+            local stock = stockOf(shop, 'Sororo')
+            assertPrice(stock, xi.item.SCROLL_OF_CURE, 68, 'Cure')
+            assertPrice(stock, xi.item.SCROLL_OF_REPOSE, expansionEnabled('WOTG') and 33000 or nil, 'Repose')
+        end)
+
+        it('Hortense unlocks higher songs at level caps 40 and 50', function()
+            local shop = spy('xi.shop.nation')
+
+            player.entities:gotoAndTrigger('Hortense')
+
+            local stock = stockOf(shop, 'Hortense')
+            local cap40 = xi.settings.main.MAX_LEVEL >= 40
+            local cap50 = xi.settings.main.MAX_LEVEL >= 50
+
+            assertPrice(stock, xi.item.SCROLL_OF_FOE_REQUIEM_II, 490, 'Foe Requiem II')
+            assertPrice(stock, xi.item.SCROLL_OF_FOE_REQUIEM_III, cap40 and 4400 or nil, 'Foe Requiem III')
+            assertPrice(stock, xi.item.SCROLL_OF_ARMYS_PAEON_III, cap40 and 3600 or nil, 'Army\'s Paeon III')
+            assertPrice(stock, xi.item.SCROLL_OF_FOE_REQUIEM_IV, cap50 and 7680 or nil, 'Foe Requiem IV')
+            assertPrice(stock, xi.item.SCROLL_OF_ARMYS_PAEON_IV, cap50 and 6600 or nil, 'Army\'s Paeon IV')
+            assertPrice(stock, xi.item.SCROLL_OF_VALOR_MINUET_III, cap50 and 6160 or nil, 'Valor Minuet III')
+        end)
+    end)
+
+    describe('in Southern San d\'Oria', function()
+        before_each(function()
+            player = xi.test.world:spawnPlayer({ zone = xi.zone.SOUTHERN_SAN_DORIA })
+        end)
+
+        it('Benaige gates ingredients by expansion', function()
+            local shop = spy('xi.shop.nation')
+
+            player.entities:gotoAndTrigger('Benaige')
+
+            local stock = stockOf(shop, 'Benaige')
+            local cop   = expansionEnabled('COP')
+            local wotg  = expansionEnabled('WOTG')
+
+            assertPrice(stock, xi.item.BAG_OF_SAN_DORIAN_FLOUR, 61, 'San d\'Orian Flour')
+            assertPrice(stock, xi.item.BAG_OF_SEMOLINA, cop and 2000 or nil, 'Semolina')
+            assertPrice(stock, xi.item.SPRIG_OF_CIBOL, cop and 220 or nil, 'Cibol')
+            assertPrice(stock, xi.item.ZUCCHINI, wotg and 492 or nil, 'Zucchini')
+            assertPrice(stock, xi.item.CLUSTER_OF_PAPRIKA, wotg and 568 or nil, 'Paprika')
+        end)
+
+        it('Shilah sells Royal Grapes only with CoP enabled', function()
+            local shop = spy('xi.shop.nation')
+
+            player.entities:gotoAndTrigger('Shilah')
+
+            local stock = stockOf(shop, 'Shilah')
+            assertPrice(stock, xi.item.LOAF_OF_BLACK_BREAD, 120, 'Black Bread')
+            assertPrice(stock, xi.item.BUNCH_OF_ROYAL_GRAPES, expansionEnabled('COP') and 1400 or nil, 'Royal Grapes')
+        end)
+    end)
+
+    describe('in Lower Jeuno', function()
+        before_each(function()
+            player = xi.test.world:spawnPlayer({ zone = xi.zone.LOWER_JEUNO })
+        end)
+
+        it('Hasim unlocks Curaga II and Shellra II at level cap 40', function()
+            local shop = spy('xi.shop.general')
+
+            player.entities:gotoAndTrigger('Hasim')
+
+            local stock = stockOf(shop, 'Hasim')
+            local cap40 = xi.settings.main.MAX_LEVEL >= 40
+
+            assertPrice(stock, xi.item.SCROLL_OF_BARSTONE, 156, 'Barstone')
+            assertPrice(stock, xi.item.SCROLL_OF_CURAGA_II, cap40 and 11200 or nil, 'Curaga II')
+            assertPrice(stock, xi.item.SCROLL_OF_SHELLRA_II, cap40 and 14080 or nil, 'Shellra II')
         end)
     end)
 

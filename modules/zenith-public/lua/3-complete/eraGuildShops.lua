@@ -786,6 +786,7 @@ if xi.settings.main.ENABLE_ROTZ == 0 then
 end
 
 if xi.settings.main.ENABLE_COP == 0 then
+    removeStock('Amalasanda', xi.item.BUNDLE_OF_SHIRATAKI)
     patchStock('Kopopo', xi.item.BAG_OF_SEMOLINA,     { initial = 0, restockRate = 0, noSell = true })
     patchStock('Kopopo', xi.item.JAR_OF_FISH_STOCK,   { initial = 0, restockRate = 0, noSell = true })
     patchStock('Kopopo', xi.item.SAUCER_OF_SOY_STOCK, { initial = 0, restockRate = 0, noSell = true })
@@ -793,6 +794,7 @@ if xi.settings.main.ENABLE_COP == 0 then
 end
 
 if xi.settings.main.ENABLE_WOTG == 0 then
+    removeStock('Amalasanda', xi.item.BAG_OF_BUCKWHEAT_FLOUR)
     patchStock('Kopopo', xi.item.WEDGE_OF_CHALAIMBILLE, { initial = 0, restockRate = 0, noSell = true })
 end
 

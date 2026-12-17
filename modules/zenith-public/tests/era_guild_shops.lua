@@ -7,7 +7,8 @@
 --   Yabby Tanmikey (Mhaura): silver ore opens at 70 (base 90), Red Rock at 2 (base 4).
 --   Mololo (Mhaura): an alias of Kamilah's pool; base has no guild shop entry for Mololo.
 --   Beugungel (Carpenters' Landing): closes at 21 (base 22).
--- Every case drops the shop's in-memory state first, so it opens from the configured initial stock.
+--   Amalasanda (Tenshodo): expansion-restricted items cannot be stocked or replenished.
+-- Packet cases reset the shop's state first, so it opens from the configured initial stock.
 
 describe('Zenith era guild shops', function()
     ---@type CClientEntityPair
@@ -36,6 +37,30 @@ describe('Zenith era guild shops', function()
             end
         end
     end
+
+    describe('Amalasanda', function()
+        local function assertRestrictedStock(itemId, enabled)
+            local stock = xi.data.guildShops['Amalasanda'].stock
+            local found = false
+
+            for _, entry in ipairs(stock) do
+                if entry.id == itemId then
+                    found = true
+                    break
+                end
+            end
+
+            assert(found == enabled, string.format('incorrect expansion restriction for item %d', itemId))
+        end
+
+        it('restricts Shirataki until CoP', function()
+            assertRestrictedStock(xi.item.BUNDLE_OF_SHIRATAKI, xi.settings.main.ENABLE_COP ~= 0)
+        end)
+
+        it('restricts Buckwheat Flour until WotG', function()
+            assertRestrictedStock(xi.item.BAG_OF_BUCKWHEAT_FLOUR, xi.settings.main.ENABLE_WOTG ~= 0)
+        end)
+    end)
 
     describe('in Mhaura', function()
         before_each(function()
