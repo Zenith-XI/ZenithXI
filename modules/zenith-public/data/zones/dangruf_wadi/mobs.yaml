@@ -40,3 +40,10 @@ templates:
 
   Witchetty_Grub:
     content: none
+
+  # Restore natural Wadi Leech spawns with the Era dungeon respawn timer.
+  Wadi_Leech:
+    attributes:
+      spawn:
+        type: [normal]
+        respawn: 480
