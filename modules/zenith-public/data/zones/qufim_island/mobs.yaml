@@ -2,5 +2,8 @@
 # none lifts the expansion gate; rotz/cop/toau moves the template to that expansion.
 
 templates:
+  Dosetsu_Tree:
+    content: rotz
+
   Slippery_Sucker:
     content: none
