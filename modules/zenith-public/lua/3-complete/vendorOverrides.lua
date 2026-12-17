@@ -24,14 +24,22 @@ local npcOverrides =
             {
                 { xi.item.SCROLL_OF_FOE_REQUIEM,         71, 3 },
                 { xi.item.SCROLL_OF_FOE_REQUIEM_II,     490, 3 },
-                { xi.item.SCROLL_OF_FOE_REQUIEM_III,   4400, 3 },
-                { xi.item.SCROLL_OF_FOE_REQUIEM_IV,    7680, 3 },
                 { xi.item.SCROLL_OF_ARMYS_PAEON,         42, 3 },
                 { xi.item.SCROLL_OF_ARMYS_PAEON_II,     357, 3 },
-                { xi.item.SCROLL_OF_ARMYS_PAEON_III,   3600, 3 },
-                { xi.item.SCROLL_OF_ARMYS_PAEON_IV,    6600, 3 },
                 { xi.item.SCROLL_OF_VALOR_MINUET,        25, 3 },
                 { xi.item.SCROLL_OF_VALOR_MINUET_II,   1224, 3 },
+            },
+            stock40after = xi.item.SCROLL_OF_FOE_REQUIEM_II,
+            stock40 =
+            {
+                { xi.item.SCROLL_OF_FOE_REQUIEM_III,   4400, 3 },
+                { xi.item.SCROLL_OF_ARMYS_PAEON_III,   3600, 3 },
+            },
+            stock50after = xi.item.SCROLL_OF_ARMYS_PAEON_III,
+            stock50 =
+            {
+                { xi.item.SCROLL_OF_FOE_REQUIEM_IV,    7680, 3 },
+                { xi.item.SCROLL_OF_ARMYS_PAEON_IV,    6600, 3 },
                 { xi.item.SCROLL_OF_VALOR_MINUET_III,  6160, 3 },
             },
         },
@@ -77,6 +85,34 @@ local npcOverrides =
                 { xi.item.FLASK_OF_ECHO_DROPS,  800, 2 },
                 { xi.item.POTION,               910, 2 },
                 { xi.item.ETHER,               1775, 1 }, -- *
+            },
+        },
+        ['Sororo'] =
+        {
+            nationShop = xi.nation.BASTOK,
+            shopDialog = 'SORORO_SHOP_DIALOG',
+            stock =
+            {
+                { xi.item.SCROLL_OF_CURE,         68, 3 },
+                { xi.item.SCROLL_OF_CURE_II,     650, 2 },
+                { xi.item.SCROLL_OF_CURAGA,     1515, 3 },
+                { xi.item.SCROLL_OF_POISONA,     200, 3 },
+                { xi.item.SCROLL_OF_PARALYNA,    360, 3 },
+                { xi.item.SCROLL_OF_BLINDNA,    1100, 3 },
+                { xi.item.SCROLL_OF_DIA,          91, 3 },
+                { xi.item.SCROLL_OF_BANISH,      156, 2 },
+                { xi.item.SCROLL_OF_DIAGA,      1295, 1 },
+                { xi.item.SCROLL_OF_BANISHGA,   1295, 2 },
+                { xi.item.SCROLL_OF_PROTECT,     244, 3 },
+                { xi.item.SCROLL_OF_SHELL,      1760, 3 },
+                { xi.item.SCROLL_OF_BLINK,      2330, 2 },
+                { xi.item.SCROLL_OF_STONESKIN,  7732, 1 },
+                { xi.item.SCROLL_OF_SLOW,        921, 1 },
+            },
+            stockWOTGafter = xi.item.SCROLL_OF_STONESKIN,
+            stockWOTG =
+            {
+                { xi.item.SCROLL_OF_REPOSE,    33000, 3 },
             },
         },
     },
@@ -229,6 +265,36 @@ local npcOverrides =
     },
     [xi.zone.SOUTHERN_SAN_DORIA] =
     {
+        ['Benaige'] =
+        {
+            nationShop = xi.nation.SANDORIA,
+            shopDialog = 'RAIMBROYS_SHOP_DIALOG',
+            shopDialogOffset = 1,
+            stock =
+            {
+                { xi.item.POT_OF_CRYING_MUSTARD,      28, 3 },
+                { xi.item.PINCH_OF_DRIED_MARJORAM,    48, 2 },
+                { xi.item.BAG_OF_RYE_FLOUR,           40, 3 },
+                { xi.item.BAG_OF_SAN_DORIAN_FLOUR,    61, 2 },
+                { xi.item.POT_OF_MAPLE_SUGAR,         40, 2 },
+                { xi.item.STICK_OF_CINNAMON,         260, 1 },
+                { xi.item.EAR_OF_MILLIONCORN,         48, 1 },
+                { xi.item.CHUNK_OF_ROCK_SALT,         15, 3 },
+                { xi.item.FLASK_OF_DISTILLED_WATER,   12, 3 },
+            },
+            stockCOPafter = xi.item.BAG_OF_SAN_DORIAN_FLOUR,
+            stockCOP =
+            {
+                { xi.item.BAG_OF_SEMOLINA,          2000, 2 },
+                { xi.item.SPRIG_OF_CIBOL,            220, 3 },
+            },
+            stockWOTGafter = xi.item.FLASK_OF_DISTILLED_WATER,
+            stockWOTG =
+            {
+                { xi.item.ZUCCHINI,                  492, 2 },
+                { xi.item.CLUSTER_OF_PAPRIKA,        568, 2 },
+            },
+        },
         ['Ferdoulemiont'] =
         {
             nationShop = xi.nation.SANDORIA,
@@ -253,6 +319,30 @@ local npcOverrides =
             stock75 =
             {
                 { xi.item.SCROLL_OF_CHOCOBO_MAZURKA, 55200, 3 },
+            },
+        },
+        ['Shilah'] =
+        {
+            nationShop = xi.nation.SANDORIA,
+            shopDialog = 'SHILAH_SHOP_DIALOG',
+            stock =
+            {
+                { xi.item.LOAF_OF_BLACK_BREAD,         120, 3 },
+                { xi.item.LOAF_OF_WHITE_BREAD,         200, 2 },
+                { xi.item.BOWL_OF_PULS,                600, 3 },
+                { xi.item.BOWL_OF_DELICIOUS_PULS,     1200, 2 },
+                { xi.item.PLATE_OF_MUSHROOM_RISOTTO,  5000, 1 },
+                { xi.item.BOWL_OF_PEBBLE_SOUP,         200, 3 },
+                { xi.item.BOWL_OF_VEGETABLE_SOUP,     1506, 2 },
+                { xi.item.BOWL_OF_MUSHROOM_SOUP,      7000, 1 },
+                { xi.item.SERVING_OF_BEAUGREEN_SAUTE, 1815, 2 },
+                { xi.item.FLASK_OF_DISTILLED_WATER,     12, 3 },
+                { xi.item.BOTTLE_OF_GRAPE_JUICE,       930, 2 },
+                { xi.item.POT_OF_SAN_DORIAN_TEA,      2772, 1 },
+            },
+            stockCOP =
+            {
+                { xi.item.BUNCH_OF_ROYAL_GRAPES,      1400, 3 },
             },
         },
     },
@@ -1365,7 +1455,7 @@ for zoneId, npcs in pairs(npcOverrides) do
         addStockToTable(stock, npcData.stock)
 
         -- add any level-cap restricted items
-        for _, lvlCap in pairs({ 50, 55, 60, 65, 70, 75 }) do
+        for _, lvlCap in pairs({ 40, 50, 55, 60, 65, 70, 75 }) do
             if xi.settings.main.MAX_LEVEL >= lvlCap then
                 local keyName = fmt('stock{}', lvlCap)
                 local capStock = npcData[keyName]
@@ -1398,7 +1488,7 @@ for zoneId, npcs in pairs(npcOverrides) do
                 player:printToPlayer(fmt('Apologies, {}. I have no stock at this time', npc:getName(), player:getName()), xi.msg.channel.SAY, npc:getName())
             else
                 if npcMsg then
-                    player:showText(npc, npcMsg)
+                    player:showText(npc, npcMsg + (npcData.shopDialogOffset or 0))
                 end
 
                 if nationShop ~= nil then
