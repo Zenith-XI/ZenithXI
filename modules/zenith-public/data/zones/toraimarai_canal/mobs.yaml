@@ -17,6 +17,9 @@ templates:
   Flume_Toad:
     content: none
 
+  Oni_Carcass:
+    content: rotz
+
   Plunderer_Crab:
     content: none
 
