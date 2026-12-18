@@ -226,22 +226,22 @@ local function formatItemName(name)
         return first:upper() .. rest:lower()
     end)
 
-    -- Abbreviate common long prefixes
-    formatted = formatted:gsub('^Cipher Of ', 'Ciph. ')
-
     return formatted
 end
 
 -----------------------------------
 -- Helper function to get item display name
 -----------------------------------
-local function getItemDisplayName(itemId, quantity)
+local function getItemDisplayName(itemId, quantity, fullName)
     local itemObj = GetItemByID(itemId)
     if itemObj then
         local name = formatItemName(itemObj:getName())
 
-        if #name > maxNameLength then
-            name = name:sub(1, maxNameLength - 2) .. '..'
+        if not fullName then
+            name = name:gsub('^Cipher Of ', 'Ciph. ')
+            if #name > maxNameLength then
+                name = name:sub(1, maxNameLength - 2) .. '..'
+            end
         end
 
         if quantity > 1 then
@@ -311,6 +311,114 @@ local function showMenuDelayed(player, pellItemId, rewards, page)
 end
 
 -----------------------------------
+-- Validate the chosen reward before selection and again before redemption
+-----------------------------------
+local function canReceiveReward(player, itemId)
+    if playerHasRareItem(player, itemId) then
+        player:printToPlayer('You already own this rare item.', xi.msg.channel.SYSTEM_3)
+        return false
+    end
+
+    if not checkLevelRequirement(player, itemId) then
+        player:printToPlayer(
+            string.format('You must be level %d or higher to receive this item.', levelGatedItems[itemId]),
+            xi.msg.channel.SYSTEM_3
+        )
+        return false
+    end
+
+    return true
+end
+
+local function redeemReward(player, pellItemId, itemId, quantity)
+    if not canReceiveReward(player, itemId) then
+        return
+    end
+
+    -- The original offer may have been replaced or the pell moved while browsing.
+    -- Confirming the item validates and claims the original inventory slot.
+    local trade = player:getTrade()
+    if
+        not tradeHasItemOnly(trade, pellItemId) or
+        not trade:confirmItem(pellItemId, 1)
+    then
+        player:printToPlayer('Please trade your Mog Pell again.', xi.msg.channel.SYSTEM_3)
+        return
+    end
+
+    -- Every reward fits in one inventory slot (including the stacks of seals).
+    -- Keep the returned item so a failed trade can undo that exact grant.
+    local ID = zones[player:getZoneID()]
+    local granted = player:addItem({ id = itemId, quantity = quantity, silent = true })
+    if not granted then
+        -- Release the offer without consuming the pell if the reward could not be given.
+        if trade:confirmItem(pellItemId, 0) then
+            player:confirmTrade()
+        end
+
+        player:messageSpecial(ID.text.ITEM_CANNOT_BE_OBTAINED, itemId)
+        return
+    end
+
+    local slot = granted:getSlotID()
+    if not player:confirmTrade() then
+        -- Do not touch any pre-existing copy or stack of the reward.
+        if not player:delItemAt(itemId, quantity, xi.inv.INVENTORY, slot) then
+            printf('[Mog Pell] Could not roll back reward %d for %s', itemId, player:getName())
+        end
+
+        player:printToPlayer('The Mog Pell exchange failed. Please contact a GM if needed.', xi.msg.channel.SYSTEM_3)
+        return
+    end
+
+    if quantity > 1 then
+        player:messageSpecial(ID.text.ITEM_OBTAINED + 9, itemId, quantity)
+    else
+        player:messageSpecial(ID.text.ITEM_OBTAINED, itemId)
+    end
+end
+
+-----------------------------------
+-- Delay the confirmation menu so the current custom menu can close first
+-----------------------------------
+local function showRewardConfirmation(player, pellItemId, rewards, page, itemId, quantity)
+    player:timer(100, function(p)
+        p:printToPlayer(
+            string.format('Festive Moogle: You have selected %s, kupo!', getItemDisplayName(itemId, quantity, true)),
+            xi.msg.channel.SYSTEM_3
+        )
+        p:printToPlayer(
+            string.format('Confirming your selection will consume one %s.', pellNames[pellItemId]),
+            xi.msg.channel.SYSTEM_3
+        )
+
+        p:customMenu(
+        {
+            title = string.format('Redeem %s?', getItemDisplayName(itemId, quantity)),
+            options =
+            {
+                {
+                    'Go Back',
+                    function(playerArg)
+                        showMenuDelayed(playerArg, pellItemId, rewards, page)
+                    end,
+                },
+                {
+                    'Redeem Reward',
+                    function(playerArg)
+                        redeemReward(playerArg, pellItemId, itemId, quantity)
+                    end,
+                },
+            },
+            onCancelled = function(playerArg)
+                local ID = zones[playerArg:getZoneID()]
+                playerArg:messageSpecial(ID.text.ITEM_RETURNED, pellItemId)
+            end,
+        })
+    end)
+end
+
+-----------------------------------
 -- Build paginated menu for pell rewards
 -----------------------------------
 buildPellMenu = function(player, pellItemId, rewards, currentPage)
@@ -351,25 +459,8 @@ buildPellMenu = function(player, pellItemId, rewards, currentPage)
         {
             displayName,
             function(playerArg)
-                -- Check if already owned (rare)
-                if playerHasRareItem(playerArg, capturedItemId) then
-                    playerArg:printToPlayer('You already own this rare item.', xi.msg.channel.SYSTEM_3)
-                    return
-                end
-
-                -- Check level requirement
-                if not checkLevelRequirement(playerArg, capturedItemId) then
-                    local reqLevel = levelGatedItems[capturedItemId]
-                    playerArg:printToPlayer(
-                        string.format('You must be level %d or higher to receive this item.', reqLevel),
-                        xi.msg.channel.SYSTEM_3
-                    )
-                    return
-                end
-
-                -- Award the item
-                if npcUtil.giveItem(playerArg, { { capturedItemId, capturedQuantity } }) then
-                    playerArg:tradeComplete()
+                if canReceiveReward(playerArg, capturedItemId) then
+                    showRewardConfirmation(playerArg, pellItemId, rewards, currentPage, capturedItemId, capturedQuantity)
                 end
             end,
         }
