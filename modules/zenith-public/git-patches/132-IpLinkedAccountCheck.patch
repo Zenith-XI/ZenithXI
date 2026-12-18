@@ -1,0 +1,54 @@
+Refuse logins from accounts that share an IP with another account (support ticket 359).
+LOGIN_LIMIT only counts sessions that are online right now, so a banned player could simply log in
+on a second account. This checks the login history in account_ip_record instead.
+An account is let in anyway when staff gave it an active ip_exceptions row or it has a GM character.
+login.IP_LINK_LOOKBACK_DAYS sets how far back to look. It defaults to 0 (off), and needs LOG_USER_IP.
+---
+diff --git a/settings/default/login.lua b/settings/default/login.lua
+index e98dd5b24a..21b91f74da 100644
+--- a/settings/default/login.lua
++++ b/settings/default/login.lua
+@@ -40,6 +40,10 @@ xi.settings.login =
+     -- Number of simultaneous game sessions per IP (0 for no limit)
+     LOGIN_LIMIT = 0,
+ 
++    -- Refuse an account when a different account entered the game from the same IP within this many days (0 to disable)
++    -- Needs LOG_USER_IP. GM accounts and accounts with an active row in ip_exceptions are not refused.
++    IP_LINK_LOOKBACK_DAYS = 0,
++
+     -- Expansion display on the client's login screen. This does NOT effect in game content whatsoever!
+     RISE_OF_ZILART          = true,
+     CHAINS_OF_PROMATHIA     = true,
+diff --git a/src/login/auth_session.cpp b/src/login/auth_session.cpp
+index eb0470fe0e..b98911ebc6 100644
+--- a/src/login/auth_session.cpp
++++ b/src/login/auth_session.cpp
+@@ -206,6 +206,28 @@ void auth_session::read_func()
+                 otpVerified = true;
+             }
+ 
++            // ZenithXI: refuse accounts that share an IP with another account, unless staff granted an ip_exceptions row
++            if (const auto lookbackDays = settings::get<uint16>("login.IP_LINK_LOOKBACK_DAYS"); lookbackDays > 0)
++            {
++                const auto linked = db::preparedStmt("SELECT records.accid FROM account_ip_record records "
++                                                     "JOIN accounts ON accounts.id = records.accid "
++                                                     "WHERE records.client_ip = ? AND records.accid != ? AND records.login_time > NOW() - INTERVAL ? DAY "
++                                                     "AND NOT EXISTS (SELECT 1 FROM ip_exceptions WHERE ip_exceptions.accid = ? AND ip_exceptions.exception > NOW()) "
++                                                     "AND NOT EXISTS (SELECT 1 FROM chars WHERE chars.accid = ? AND chars.gmlevel > 0) "
++                                                     "ORDER BY records.login_time DESC LIMIT 1",
++                                                     ipAddress,
++                                                     accountID,
++                                                     lookbackDays,
++                                                     accountID,
++                                                     accountID);
++                if (linked && linked->next())
++                {
++                    ShowWarningFmt("login_parse: account {} refused, {} was also used by account {}", accountID, ipAddress, linked->get<uint32>("accid"));
++                    sendJsonOnlyErrorMessage("Another account has been used from your IP address.\nPlease contact a GM to request an exception.");
++                    return;
++                }
++            }
++
+             db::preparedStmt("UPDATE accounts SET accounts.timelastmodify = NULL WHERE accounts.id = ?", accountID);
+ 
+             const auto payload = ipc::toBytesWithHeader(ipc::AccountLogin{
