@@ -1,0 +1,150 @@
+Field and Grounds of Valor manual buffs survive Level Sync (support ticket 372).
+Book Regen, Refresh, Protect, Shell, Haste and Reraise carry a new FIELD_MANUAL
+effect source, and DelStatusEffectsForLevelSync skips that source. The source is
+saved with the effect, so the buffs also survive zoning and the re-sync on zone-in.
+The same spells cast by a player keep the default source and are still removed.
+---
+diff --git a/scripts/enum/effect_source_type.lua b/scripts/enum/effect_source_type.lua
+index bd4720846c..e766813780 100644
+--- a/scripts/enum/effect_source_type.lua
++++ b/scripts/enum/effect_source_type.lua
+@@ -13,4 +13,5 @@ xi.effectSourceType =
+     FOOD           = 4,
+     CORSAIR_ROLL   = 5,
+     USED_ITEM      = 6,
++    FIELD_MANUAL   = 7,
+ }
+diff --git a/scripts/globals/regimes.lua b/scripts/globals/regimes.lua
+index c3c96c89e0..84d7941b01 100644
+--- a/scripts/globals/regimes.lua
++++ b/scripts/globals/regimes.lua
+@@ -1218,27 +1218,27 @@ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+ 
+             ['RERAISE'] = function()
+                 player:delStatusEffectSilent(xi.effect.RERAISE)
+-                player:addStatusEffect(xi.effect.RERAISE, { power = 1, duration = 7200, origin = player, flag = xi.effectFlag.ON_LEVEL_SYNC })
++                player:addStatusEffect(xi.effect.RERAISE, { power = 1, duration = 7200, origin = player, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['RERAISE_II'] = function()
+                 player:delStatusEffectSilent(xi.effect.RERAISE)
+-                player:addStatusEffect(xi.effect.RERAISE, { power = 2, duration = 7200, origin = player, flag = xi.effectFlag.ON_LEVEL_SYNC })
++                player:addStatusEffect(xi.effect.RERAISE, { power = 2, duration = 7200, origin = player, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['RERAISE_III'] = function()
+                 player:delStatusEffectSilent(xi.effect.RERAISE)
+-                player:addStatusEffect(xi.effect.RERAISE, { power = 3, duration = 7200, origin = player, flag = xi.effectFlag.ON_LEVEL_SYNC })
++                player:addStatusEffect(xi.effect.RERAISE, { power = 3, duration = 7200, origin = player, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['REGEN'] = function()
+                 player:delStatusEffectSilent(xi.effect.REGEN)
+-                player:addStatusEffect(xi.effect.REGEN, { power = 1, duration = 3600, origin = player, tick = 3, tier = 6 })
++                player:addStatusEffect(xi.effect.REGEN, { power = 1, duration = 3600, origin = player, tick = 3, tier = 6, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['REFRESH'] = function()
+                 player:delStatusEffectSilent(xi.effect.REFRESH)
+-                player:addStatusEffect(xi.effect.REFRESH, { power = 1, duration = 3600, origin = player, tick = 3, tier = 3, subPower = 1 })
++                player:addStatusEffect(xi.effect.REFRESH, { power = 1, duration = 3600, origin = player, tick = 3, tier = 3, subPower = 1, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['PROTECT'] = function()
+@@ -1263,7 +1263,7 @@ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+ 
+                 power = power + (bonus * tier)
+                 player:delStatusEffectSilent(xi.effect.PROTECT)
+-                player:addStatusEffect(xi.effect.PROTECT, { power = power, duration = 1800, origin = player, tier = 6 })
++                player:addStatusEffect(xi.effect.PROTECT, { power = power, duration = 1800, origin = player, tier = 6, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['SHELL'] = function()
+@@ -1288,12 +1288,12 @@ xi.regime.bookOnEventFinish = function(player, option, regimeType)
+ 
+                 power = power + (bonus * tier)
+                 player:delStatusEffectSilent(xi.effect.SHELL)
+-                player:addStatusEffect(xi.effect.SHELL, { power = power, duration = 1800, origin = player, tier = 6 })
++                player:addStatusEffect(xi.effect.SHELL, { power = power, duration = 1800, origin = player, tier = 6, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['HASTE'] = function()
+                 player:delStatusEffectSilent(xi.effect.HASTE)
+-                player:addStatusEffect(xi.effect.HASTE, { power = 1000, duration = 600, origin = player })
++                player:addStatusEffect(xi.effect.HASTE, { power = 1000, duration = 600, origin = player, sourceType = xi.effectSourceType.FIELD_MANUAL })
+             end,
+ 
+             ['DRIED_MEAT'] = function()
+diff --git a/scripts/tests/systems/level_sync.lua b/scripts/tests/systems/level_sync.lua
+index 87b77ccc72..fc3ed85960 100644
+--- a/scripts/tests/systems/level_sync.lua
++++ b/scripts/tests/systems/level_sync.lua
+@@ -71,7 +71,7 @@ describe('Level Sync', function()
+         end
+     end)
+ 
+-    it('clears spell, Field Manual and consumable Reraise and keeps earring Reraise', function()
++    it('clears spell and consumable Reraise and keeps Field Manual and earring Reraise', function()
+         local leader = xi.test.world:spawnPlayer({ job = xi.job.WHM, level = 75, zone = xi.zone.WEST_RONFAURE })
+         local bookUser = xi.test.world:spawnPlayer({ job = xi.job.WAR, level = 75, zone = xi.zone.WEST_RONFAURE })
+         local scrollUser = xi.test.world:spawnPlayer({ job = xi.job.WAR, level = 75, zone = xi.zone.WEST_RONFAURE })
+@@ -105,12 +105,15 @@ describe('Level Sync', function()
+         xi.test.world:tick()
+         xi.test.world:skipTime(15)
+ 
+-        local clearedPlayers = { leader, bookUser, scrollUser, potionUser }
++        local clearedPlayers = { leader, scrollUser, potionUser }
++        local keptPlayers    = { bookUser, earringUser }
+         for _, player in ipairs(clearedPlayers) do
+             player.assert:hasEffect(xi.effect.RERAISE)
+         end
+ 
+-        earringUser.assert:hasEffect(xi.effect.RERAISE)
++        for _, player in ipairs(keptPlayers) do
++            player.assert:hasEffect(xi.effect.RERAISE)
++        end
+ 
+         leader.actions:setLevelSync(leader)
+ 
+@@ -119,8 +122,10 @@ describe('Level Sync', function()
+             player.assert.no:hasEffect(xi.effect.RERAISE)
+         end
+ 
+-        earringUser.assert:hasEffect(xi.effect.LEVEL_SYNC)
+-        earringUser.assert:hasEffect(xi.effect.RERAISE)
++        for _, player in ipairs(keptPlayers) do
++            player.assert:hasEffect(xi.effect.LEVEL_SYNC)
++            player.assert:hasEffect(xi.effect.RERAISE)
++        end
+     end)
+ 
+     it('keeps Sneak, Invisible and Deodorize from items and clears the spell versions', function()
+diff --git a/src/map/status_effect.h b/src/map/status_effect.h
+index 43336427c4..f4e7c3f7ba 100644
+--- a/src/map/status_effect.h
++++ b/src/map/status_effect.h
+@@ -52,6 +52,7 @@ enum EffectSourceType : uint8_t
+     SOURCE_FOOD           = 4,
+     SOURCE_CORSAIR_ROLL   = 5,
+     SOURCE_USED_ITEM      = 6,
++    SOURCE_FIELD_MANUAL   = 7,
+ };
+ 
+ class CStatusEffect final
+diff --git a/src/map/status_effect_container.cpp b/src/map/status_effect_container.cpp
+index 45d9800b6f..9035d6e581 100644
+--- a/src/map/status_effect_container.cpp
++++ b/src/map/status_effect_container.cpp
+@@ -903,6 +903,12 @@ void CStatusEffectContainer::DelStatusEffectsForLevelSync()
+             continue;
+         }
+ 
++        // ZenithXI: buffs bought from a Field or Grounds manual stay.
++        if (PEffect->GetSourceType() == EffectSourceType::SOURCE_FIELD_MANUAL)
++        {
++            continue;
++        }
++
+         // Sneak, Invisible and Deodorize from items stay.
+         if ((PEffect->GetSourceType() == EffectSourceType::SOURCE_USED_ITEM || PEffect->GetSourceType() == EffectSourceType::SOURCE_EQUIPPED_ITEM) &&
+             (PEffect->GetStatusID() == xi::StatusEffect::Sneak || PEffect->GetStatusID() == xi::StatusEffect::Invisible || PEffect->GetStatusID() == xi::StatusEffect::Deodorize))
