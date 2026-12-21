@@ -183,8 +183,10 @@ m:addOverride('xi.trust.spawn', function(caster, spell)
 
     if caster:getCharVar(trust1CooldownVar) <= now then
         cooldownVar = trust1CooldownVar
-    elseif hasAdditionalTrustUnlock(caster) and caster:getCharVar(trust2CooldownVar) <= now then
-        cooldownVar = trust2CooldownVar
+    elseif
+        hasAdditionalTrustUnlock(caster) and
+        caster:getCharVar(trust2CooldownVar) <= now
+    then
     end
 
     if cooldownVar then
