@@ -3,6 +3,7 @@
 --
 -- This module overrides the max number of trusts a player can summon
 -- and implements a cooldown system for summoning trusts.
+-- Healthy Trusts release their own cooldown when dismissed.
 --
 -- [ZENITH MOD] Also removes the LFP restriction to allow trusts while
 -- seeking a party, and allows setting LFP while trusts are deployed.
@@ -20,6 +21,8 @@ local trustLimitVar = '[TRUST]Additional'
 local trust1CooldownVar = '[TRUST]Cooldown1'
 local trust2CooldownVar = '[TRUST]Cooldown2'
 local trustCooldownTime = (60 * 15) -- 15 minutes
+local trustDismissThreshold = 75
+local cooldownNoticePendingVar = '[TRUST]CooldownNoticePending'
 
 -- True once the player has completed LB1 (IN_DEFIANT_CHALLENGE), which unlocks
 -- the second trust slot and the Cooldown2 charvar.
@@ -57,8 +60,24 @@ end
 
 -- One wording for the summon notice and the refusal. Keep it under 120 characters: the client cuts longer chat lines.
 local function cooldownMessage(seconds)
-    return fmt('ZenithXI Trust cooldown: you can call another Trust in {}. The spell timer does not show this.', formatCooldown(seconds))
+    return fmt('Trust charge cooldown: You can summon another Trust in {}.', formatCooldown(seconds))
 end
+
+-- Report only when every unlocked charge is cooling down.
+local function printRemainingCooldown(player)
+    local cooldown = getNextAvailableTrustTime(player)
+    if cooldown > 0 then
+        player:printToPlayer(cooldownMessage(cooldown), xi.msg.channel.SYSTEM_3)
+    end
+end
+
+-- The old zone's dismissal message can be lost while the client loads.
+-- Report the remaining cooldown again once the destination zone is ready.
+m:addOverride('InteractionGlobal.afterZoneIn', function(player, fallbackFn)
+    local result = super(player, fallbackFn)
+    printRemainingCooldown(player)
+    return result
+end)
 
 -- [ZENITH MOD] Temporarily disable LFP during trust casting, then re-enable
 -- This avoids duplicating all base casting restrictions and reduces maintenance burden
@@ -130,19 +149,79 @@ m:addOverride('xi.trust.canCast', function(caster, spell, notAllowedTrustIds)
     return result
 end)
 
+local function getOwnedTrust(caster, spellId)
+    for _, member in pairs(caster:getPartyWithTrusts()) do
+        if
+            member:getObjType() == xi.objType.TRUST and
+            member:getTrustID() == spellId
+        then
+            local master = member:getMaster()
+            if master and master:getID() == caster:getID() then
+                return member
+            end
+        end
+    end
+
+    return nil
+end
+
 m:addOverride('xi.trust.spawn', function(caster, spell)
-    super(caster, spell)
+    local spellId = spell:getID()
+    if getOwnedTrust(caster, spellId) then
+        return 0
+    end
+
+    local result = super(caster, spell)
+    local trust = getOwnedTrust(caster, spellId)
+    if not trust then
+        return result
+    end
+
     local now = GetSystemTime()
     local trustCdTimeStamp = now + trustCooldownTime
+    local cooldownVar
 
-    -- Cooldown1 is the primary slot for everyone. Cooldown2 is only enabled
-    -- once the player has completed LB1 (IN_DEFIANT_CHALLENGE) — without that
-    -- unlock, the second slot is never written, so re-summoning after dismissal
-    -- still has to wait on Cooldown1.
     if caster:getCharVar(trust1CooldownVar) <= now then
-        caster:setCharVar(trust1CooldownVar, trustCdTimeStamp, trustCdTimeStamp)
-    elseif hasAdditionalTrustUnlock(caster) then
-        caster:setCharVar(trust2CooldownVar, trustCdTimeStamp, trustCdTimeStamp)
+        cooldownVar = trust1CooldownVar
+    elseif
+        hasAdditionalTrustUnlock(caster) and
+        caster:getCharVar(trust2CooldownVar) <= now
+    then
+    end
+
+    if cooldownVar then
+        caster:setCharVar(cooldownVar, trustCdTimeStamp, trustCdTimeStamp)
+
+        -- A long-lived Trust may outlast its timer and another Trust may reuse
+        -- the slot. Only clear the cooldown originally assigned to this Trust.
+        trust:addListener('TRUST_DISMISS', 'ZENITH_TRUST_COOLDOWN', function(dismissedTrust)
+            local owner = dismissedTrust:getMaster()
+            if not owner then
+                return
+            end
+
+            -- Comparing actual HP/MP also handles Trusts with no MP pool.
+            if
+                owner:getCharVar(cooldownVar) == trustCdTimeStamp and
+                dismissedTrust:getHP() * 100 >= dismissedTrust:getMaxHP() * trustDismissThreshold and
+                dismissedTrust:getMP() * 100 >= dismissedTrust:getMaxMP() * trustDismissThreshold
+            then
+                owner:setCharVar(cooldownVar, 0)
+                local slot = cooldownVar == trust1CooldownVar and 1 or 2
+                owner:printToPlayer(fmt('Trust charge cooldown: Charge {} restored ({}).', slot, dismissedTrust:getPacketName()), xi.msg.channel.SYSTEM_3)
+            elseif
+                getNextAvailableTrustTime(owner) > 0 and
+                owner:getLocalVar(cooldownNoticePendingVar) == 0
+            then
+                -- ClearTrusts can dismiss both Trusts in one batch. Wait until
+                -- all their cooldown changes have been applied before reporting.
+                owner:setLocalVar(cooldownNoticePendingVar, 1)
+                owner:timer(0, function(player)
+                    player:setLocalVar(cooldownNoticePendingVar, 0)
+                    printRemainingCooldown(player)
+                end)
+            end
+        end)
     end
 
     -- Tell the player when they can call again. With LB1 the other slot may still be free,
@@ -151,8 +230,10 @@ m:addOverride('xi.trust.spawn', function(caster, spell)
     if cooldown > 0 then
         caster:printToPlayer(cooldownMessage(cooldown), xi.msg.channel.SYSTEM_3)
     else
-        caster:printToPlayer(fmt('ZenithXI Trust cooldown: {} started. You have one more Trust call ready.', formatCooldown(trustCooldownTime)), xi.msg.channel.SYSTEM_3)
+        caster:printToPlayer(fmt('Trust charge cooldown: {} started. One charge remains available.', formatCooldown(trustCooldownTime)), xi.msg.channel.SYSTEM_3)
     end
+
+    return result
 end)
 
 m:addOverride('npcUtil.completeQuest', function(player, area, quest, params)

@@ -46,6 +46,20 @@ describe('Zenith trust overrides #trusts', function()
         end
     end
 
+    it('starts Nanaa Mihgo with a five minute Despoil recast on every summon', function()
+        local trust = summon('NANAA_MIHGO', 75)
+        assert(trust:hasRecast(xi.recast.ABILITY, xi.jobAbility.DESPOIL))
+
+        xi.test.world:skipTime(295)
+        assert(trust:hasRecast(xi.recast.ABILITY, xi.jobAbility.DESPOIL))
+
+        xi.test.world:skipTime(10)
+        assert(not trust:hasRecast(xi.recast.ABILITY, xi.jobAbility.DESPOIL))
+
+        trust = summon('NANAA_MIHGO', 75)
+        assert(trust:hasRecast(xi.recast.ABILITY, xi.jobAbility.DESPOIL))
+    end)
+
     it('applies Curilla\'s reviewed mods', function()
         local common =
         {
