@@ -1,9 +1,10 @@
--- ZenithXI glamour rules for Style Lock (modules/zenith-public/git-patches/135-GlamourStyleLock.patch).
+-- ZenithXI Style Lock follow-ups (modules/zenith-public/git-patches/135-GlamourStyleLock.patch).
 --
--- A Style Lock Set (0x053 mode 3) only takes an item when the current main job can wear it and any of the
--- character's jobs reaches its level (LSB takes any job that can wear it at its level). A style item that
--- leaves every bag but the recycle bin stops showing, and other players see a new style at once.
--- The H2H main-slot check reads the entry's slot instead of its place in the list.
+-- A style item that leaves every bag but the recycle bin stops showing, and other players see a new
+-- style at once. The H2H main-slot check reads the entry's slot instead of its place in the list.
+-- Which items a Set takes is LSB's rule, unchanged: any job that can wear the item at its level. The
+-- 'item rule' cases pin that and pass with or without the patch, on purpose: if one fails, the patch
+-- (or LSB) changed which looks players may lock.
 -- Models: Gallant Surcoat body 76, Evoker's Doublet body 92, Bronze Harness body 15, Leather Vest body 1,
 -- Cesti 126, Cat Baghnakhs 140.
 
@@ -76,8 +77,8 @@ describe('Zenith glamour style lock', function()
         player = xi.test.world:spawnPlayer({ job = xi.job.PLD, level = 75 })
     end)
 
-    describe('job rule', function()
-        it('refuses a body only another job can wear, even when that job is high enough', function()
+    describe('item rule', function()
+        it('takes the look of a body another of the character\'s jobs can wear at its level', function()
             setJobLevels({ { xi.job.SMN, 75 }, { xi.job.PLD, 75 } })
             player:addItem(xi.item.EVOKERS_DOUBLET)
             player.packets:clear()
@@ -85,20 +86,10 @@ describe('Zenith glamour style lock', function()
             player.actions:setLockstyle(styleSet, { { itemId = xi.item.EVOKERS_DOUBLET, slot = xi.slot.BODY } })
 
             local look = assert(lastLook(player), 'no appearance update after the style lock')
-            assert(bodyOf(look) ~= doubletBody, 'a PLD took the look of the SMN-only Evoker\'s Doublet')
-            assert(bodyOf(look) == emptyBody, string.format('expected the refused body 0x%04X, got 0x%04X', emptyBody, bodyOf(look)))
-
-            local refused = false
-            for _, pkt in ipairs(player.packets:getIncoming()) do
-                if pkt.type == 0x11C then
-                    refused = true
-                end
-            end
-
-            assert(refused, 'the refused item was not reported in 0x11C')
+            assert(bodyOf(look) == doubletBody, string.format('a PLD with SMN 75 should take the Evoker\'s Doublet 0x%04X, got 0x%04X', doubletBody, bodyOf(look)))
         end)
 
-        it('takes a PLD body above the PLD level when another job reaches it', function()
+        it('refuses a body when no job that can wear it reaches its level', function()
             setJobLevels({ { xi.job.WAR, 60 }, { xi.job.PLD, 20 } })
             player:addItem(xi.item.GALLANT_SURCOAT)
             player.packets:clear()
@@ -106,22 +97,9 @@ describe('Zenith glamour style lock', function()
             player.actions:setLockstyle(styleSet, { { itemId = xi.item.GALLANT_SURCOAT, slot = xi.slot.BODY } })
 
             local look = assert(lastLook(player), 'no appearance update after the style lock')
-            assert(bodyOf(look) == surcoatBody, string.format('a Lv20 PLD with WAR 60 should take the Lv60 surcoat 0x%04X, got 0x%04X', surcoatBody, bodyOf(look)))
+            assert(bodyOf(look) == emptyBody, string.format('PLD 20 with WAR 60 cannot use the Lv60 PLD surcoat, expected 0x%04X, got 0x%04X', emptyBody, bodyOf(look)))
         end)
 
-        -- Control: LSB refuses this too
-        it('refuses a PLD body when no job reaches its level', function()
-            setJobLevels({ { xi.job.WAR, 59 }, { xi.job.PLD, 20 } })
-            player:addItem(xi.item.GALLANT_SURCOAT)
-            player.packets:clear()
-
-            player.actions:setLockstyle(styleSet, { { itemId = xi.item.GALLANT_SURCOAT, slot = xi.slot.BODY } })
-
-            local look = assert(lastLook(player), 'no appearance update after the style lock')
-            assert(bodyOf(look) == emptyBody, string.format('no job reaches Lv60, expected 0x%04X, got 0x%04X', emptyBody, bodyOf(look)))
-        end)
-
-        -- Control: LSB counts the Mog Safe too
         it('counts an item kept in the Mog Safe', function()
             player:gotoZone(xi.zone.BASTOK_MARKETS)
             if player:isInEvent() then

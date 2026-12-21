@@ -1,7 +1,5 @@
-ZenithXI glamour rules for Style Lock (0x053), used by the ZenithCore Glamour Studio panel.
-- Set takes an item only when the current main job can wear it and any of the character's jobs reaches
-  its level (charutils::canGlamourItem, also used by hasValidStyle and UpdateArmorStyle). Real equipping
-  is unchanged.
+ZenithXI Style Lock (0x053) follow-ups, used by the ZenithCore Glamour Studio panel. Which items a style takes is unchanged
+(any job that can wear the item at its level, as before).
 - A style item the character no longer owns in any bag but the recycle bin stops showing: its slot goes
   back to the worn gear (charutils::RefreshStyleOwnership). Checked when a Transaction commits after a take
   emptied a stack (sale, trade, delivery box, auction, drop, consumption), when an item goes to the recycle
@@ -78,7 +76,7 @@ index 0b092ec1ea..61741d01d5 100644
              else
              {
 diff --git a/src/map/packets/c2s/0x053_lockstyle.cpp b/src/map/packets/c2s/0x053_lockstyle.cpp
-index 980a9f8b32..25428df6c3 100644
+index 980a9f8b32..90a16470a9 100644
 --- a/src/map/packets/c2s/0x053_lockstyle.cpp
 +++ b/src/map/packets/c2s/0x053_lockstyle.cpp
 @@ -40,6 +40,9 @@ const auto updateClientAppearance = [](CCharEntity* PChar)
@@ -91,18 +89,7 @@ index 980a9f8b32..25428df6c3 100644
  };
  
  } // namespace
-@@ -107,8 +110,9 @@ void GP_CLI_COMMAND_LOCKSTYLE::process(MapSession* PSession, CCharEntity* PChar)
-                 }
-                 else
-                 {
-+                    // ZenithXI glamour: isEquippable asks for the current main job to wear the item, and any job to reach its level
-                     const bool isOwned      = charutils::HasItem(PChar, itemId, IncludeRecycleBin::No);
--                    const bool isEquippable = charutils::canEquipItemOnAnyJob(PChar, PItem);
-+                    const bool isEquippable = charutils::canGlamourItem(PChar, PItem);
-                     const bool isWeaponSlot = item.EquipKind == SLOT_MAIN || item.EquipKind == SLOT_SUB || item.EquipKind == SLOT_RANGED;
- 
-                     // A weapon appearance can only be locked over a weapon of the same skill type
-@@ -123,7 +127,8 @@ void GP_CLI_COMMAND_LOCKSTYLE::process(MapSession* PSession, CCharEntity* PChar)
+@@ -123,7 +126,8 @@ void GP_CLI_COMMAND_LOCKSTYLE::process(MapSession* PSession, CCharEntity* PChar)
  
                  PChar->styleItems[item.EquipKind] = itemId;
  
@@ -113,7 +100,7 @@ index 980a9f8b32..25428df6c3 100644
                      if (auto* PItemWeapon = dynamic_cast<const CItemWeapon*>(PItem); PItemWeapon)
                      {
 diff --git a/src/map/utils/charutils.cpp b/src/map/utils/charutils.cpp
-index 4fb4b59de6..3f12bf8c27 100644
+index 4fb4b59de6..3ef33d2d31 100644
 --- a/src/map/utils/charutils.cpp
 +++ b/src/map/utils/charutils.cpp
 @@ -908,6 +908,7 @@ auto LoadChar(const uint32 charId) -> std::unique_ptr<CCharEntity>
@@ -124,66 +111,7 @@ index 4fb4b59de6..3f12bf8c27 100644
      charutils::EmptyRecycleBin(PChar);
  
      const bool canRestore = zoneutils::IsResidentialArea(PChar) && charStats.hp > 0;
-@@ -2362,6 +2363,31 @@ auto canEquipItemOnAnyJob(CCharEntity* PChar, const CItemEquipment* PItem) -> bo
-     return false;
- }
- 
-+// ZenithXI glamour: the current main job must be able to wear the item, and any of the character's jobs must reach its level
-+auto canGlamourItem(CCharEntity* PChar, const CItemEquipment* PItem) -> bool
-+{
-+    if (PItem == nullptr)
-+    {
-+        return true;
-+    }
-+
-+    const uint8 mainJob = static_cast<uint8>(PChar->GetMJob());
-+    if (mainJob == 0 || (PItem->getJobs() & (1 << (mainJob - 1))) == 0)
-+    {
-+        return false;
-+    }
-+
-+    for (uint8 i = 1; i < MAX_JOBTYPE; i++)
-+    {
-+        if (PItem->getReqLvl() <= PChar->jobs.job[i])
-+        {
-+            return true;
-+        }
-+    }
-+
-+    return false;
-+}
-+
- auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemEquipment* AItem) -> bool
- {
-     if (AItem && PItem)
-@@ -2369,7 +2395,7 @@ auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemE
-         // Shield special case
-         if (AItem->IsShield() && PItem->IsShield())
-         {
--            return HasItem(PChar, AItem->getID()) && canEquipItemOnAnyJob(PChar, AItem);
-+            return HasItem(PChar, AItem->getID()) && canGlamourItem(PChar, AItem);
-         }
- 
-         const auto* PWeapon = dynamic_cast<const CItemWeapon*>(PItem);
-@@ -2384,7 +2410,7 @@ auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemE
- 
-         if (PWeapon && AWeapon && PWeapon->getSkillType() == AWeapon->getSkillType())
-         {
--            return HasItem(PChar, AItem->getID()) && canEquipItemOnAnyJob(PChar, AItem);
-+            return HasItem(PChar, AItem->getID()) && canGlamourItem(PChar, AItem);
-         }
-     }
-     return false;
-@@ -2534,7 +2560,7 @@ void UpdateArmorStyle(CCharEntity* PChar, uint8 equipSlotID)
-         appearanceModel = appearance->getModelId();
-     }
- 
--    if (!canEquipItemOnAnyJob(PChar, appearance))
-+    if (!canGlamourItem(PChar, appearance))
-     {
-         return;
-     }
-@@ -2622,6 +2648,96 @@ void UpdateRemovedSlotsLookForLockStyle(CCharEntity* PChar)
+@@ -2622,6 +2623,96 @@ void UpdateRemovedSlotsLookForLockStyle(CCharEntity* PChar)
      }
  }
  
@@ -280,7 +208,7 @@ index 4fb4b59de6..3f12bf8c27 100644
  /// <summary>
  /// Updates the Char's look to account for gear that occupies multiple slots
  /// This includes items like Black Cloak which restricts the equip AND look of headgear.
-@@ -2773,6 +2889,9 @@ void AddItemToRecycleBin(CCharEntity* PChar, uint32 container, uint8 slotID, uin
+@@ -2773,6 +2864,9 @@ void AddItemToRecycleBin(CCharEntity* PChar, uint32 container, uint8 slotID, uin
          luautils::OnItemDrop(PChar, PInserted, IsRecycleBin::Yes);
      }
      PChar->pushPacket<GP_SERV_COMMAND_ITEM_SAME>(PChar);
@@ -291,14 +219,11 @@ index 4fb4b59de6..3f12bf8c27 100644
  
  void EmptyRecycleBin(CCharEntity* PChar)
 diff --git a/src/map/utils/charutils.h b/src/map/utils/charutils.h
-index 1527bf815c..b2cda5a6f1 100644
+index 1527bf815c..1798579d51 100644
 --- a/src/map/utils/charutils.h
 +++ b/src/map/utils/charutils.h
-@@ -154,8 +154,10 @@ void SetStyleLock(CCharEntity* PChar, bool isStyleLocked);
- void UpdateWeaponStyle(CCharEntity* PChar, uint8 equipSlotID, CItemEquipment* PItem);
- void UpdateArmorStyle(CCharEntity* PChar, uint8 equipSlotID);
+@@ -156,6 +156,7 @@ void UpdateArmorStyle(CCharEntity* PChar, uint8 equipSlotID);
  auto canEquipItemOnAnyJob(CCharEntity* PChar, const CItemEquipment* PItem) -> bool;
-+auto canGlamourItem(CCharEntity* PChar, const CItemEquipment* PItem) -> bool;
  auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemEquipment* AItem) -> bool;
  void UpdateRemovedSlotsLookForLockStyle(CCharEntity* PChar);
 +void RefreshStyleOwnership(CCharEntity* PChar, bool sendUpdate = true);
