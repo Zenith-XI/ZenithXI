@@ -1,0 +1,307 @@
+ZenithXI glamour rules for Style Lock (0x053), used by the ZenithCore Glamour Studio panel.
+- Set takes an item only when the current main job can wear it and any of the character's jobs reaches
+  its level (charutils::canGlamourItem, also used by hasValidStyle and UpdateArmorStyle). Real equipping
+  is unchanged.
+- A style item the character no longer owns in any bag but the recycle bin stops showing: its slot goes
+  back to the worn gear (charutils::RefreshStyleOwnership). Checked when a Transaction commits after a take
+  emptied a stack (sale, trade, delivery box, auction, drop, consumption), when an item goes to the recycle
+  bin, and at login / zone-in.
+- Style changes set UPDATE_LOOK so other players see them at once.
+- The H2H main-slot check reads the entry's EquipKind instead of its index in the list.
+---
+diff --git a/src/map/items/transaction.cpp b/src/map/items/transaction.cpp
+index a1667f8a50..3146a3dedf 100644
+--- a/src/map/items/transaction.cpp
++++ b/src/map/items/transaction.cpp
+@@ -335,6 +335,14 @@ auto Transaction::commit() -> bool
+     this->undos_.clear();
+     this->state_ = TransactionState::Committed;
+ 
++    // ZenithXI glamour: checked after the commit, so a stack that only moved to another of the character's bags keeps its style
++    for (auto* PChar : this->styleChecks_)
++    {
++        charutils::RefreshStyleOwnership(PChar);
++    }
++
++    this->styleChecks_.clear();
++
+     return true;
+ }
+ 
+@@ -358,6 +366,7 @@ void Transaction::rollback()
+ 
+     this->doRollback();
+     this->releaseAll();
++    this->styleChecks_.clear();
+     this->state_ = TransactionState::RolledBack;
+ }
+ 
+@@ -523,6 +532,11 @@ auto Transaction::take(CCharEntity* PChar, const xi::Container location, const u
+         return false;
+     }
+ 
++    if (mutation.removed && std::ranges::find(this->styleChecks_, PChar) == this->styleChecks_.end())
++    {
++        this->styleChecks_.push_back(PChar);
++    }
++
+     if (!restore)
+     {
+         this->undoWith([this, PChar, location, slot, quantity]()
+diff --git a/src/map/items/transaction.h b/src/map/items/transaction.h
+index a394ef1ca7..b9dd527519 100644
+--- a/src/map/items/transaction.h
++++ b/src/map/items/transaction.h
+@@ -139,4 +139,7 @@ private:
+ 
+     // stacks a take consumed to nothing, kept so their undo can clone them back
+     std::vector<std::unique_ptr<CItem>> snapshots_;
++
++    // ZenithXI glamour: characters a take left without a stack, whose style items are re-checked once the transaction commits
++    std::vector<CCharEntity*> styleChecks_;
+ };
+diff --git a/src/map/packets/c2s/0x029_item_move.cpp b/src/map/packets/c2s/0x029_item_move.cpp
+index 0b092ec1ea..61741d01d5 100644
+--- a/src/map/packets/c2s/0x029_item_move.cpp
++++ b/src/map/packets/c2s/0x029_item_move.cpp
+@@ -265,6 +265,12 @@ void GP_CLI_COMMAND_ITEM_MOVE::process(MapSession* PSession, CCharEntity* PChar)
+                 auto* PInserted = PDst->GetItem(newSlotId);
+                 PChar->pushPacket<GP_SERV_COMMAND_ITEM_ATTR>(nullptr, fromContainer, this->ItemIndex1, PInserted);
+                 PChar->pushPacket<GP_SERV_COMMAND_ITEM_ATTR>(PInserted, toContainer, newSlotId);
++
++                // ZenithXI glamour: an item in the recycle bin no longer counts as owned
++                if (toContainer == xi::Container::RecycleBin)
++                {
++                    charutils::RefreshStyleOwnership(PChar);
++                }
+             }
+             else
+             {
+diff --git a/src/map/packets/c2s/0x053_lockstyle.cpp b/src/map/packets/c2s/0x053_lockstyle.cpp
+index 980a9f8b32..25428df6c3 100644
+--- a/src/map/packets/c2s/0x053_lockstyle.cpp
++++ b/src/map/packets/c2s/0x053_lockstyle.cpp
+@@ -40,6 +40,9 @@ const auto updateClientAppearance = [](CCharEntity* PChar)
+ {
+     PChar->pushPacket<GP_SERV_COMMAND_GRAP_LIST>(PChar);
+     PChar->pushPacket<CCharSyncPacket>(PChar);
++
++    // ZenithXI glamour: other players see the new look on the next entity update, not only on their next model refresh
++    PChar->updatemask |= UPDATE_LOOK;
+ };
+ 
+ } // namespace
+@@ -107,8 +110,9 @@ void GP_CLI_COMMAND_LOCKSTYLE::process(MapSession* PSession, CCharEntity* PChar)
+                 }
+                 else
+                 {
++                    // ZenithXI glamour: isEquippable asks for the current main job to wear the item, and any job to reach its level
+                     const bool isOwned      = charutils::HasItem(PChar, itemId, IncludeRecycleBin::No);
+-                    const bool isEquippable = charutils::canEquipItemOnAnyJob(PChar, PItem);
++                    const bool isEquippable = charutils::canGlamourItem(PChar, PItem);
+                     const bool isWeaponSlot = item.EquipKind == SLOT_MAIN || item.EquipKind == SLOT_SUB || item.EquipKind == SLOT_RANGED;
+ 
+                     // A weapon appearance can only be locked over a weapon of the same skill type
+@@ -123,7 +127,8 @@ void GP_CLI_COMMAND_LOCKSTYLE::process(MapSession* PSession, CCharEntity* PChar)
+ 
+                 PChar->styleItems[item.EquipKind] = itemId;
+ 
+-                if (i == SLOT_MAIN && itemId != 0)
++                // ZenithXI: the entry's slot, not its position in the list
++                if (item.EquipKind == SLOT_MAIN && itemId != 0)
+                 {
+                     if (auto* PItemWeapon = dynamic_cast<const CItemWeapon*>(PItem); PItemWeapon)
+                     {
+diff --git a/src/map/utils/charutils.cpp b/src/map/utils/charutils.cpp
+index 4fb4b59de6..3f12bf8c27 100644
+--- a/src/map/utils/charutils.cpp
++++ b/src/map/utils/charutils.cpp
+@@ -908,6 +908,7 @@ auto LoadChar(const uint32 charId) -> std::unique_ptr<CCharEntity>
+     PChar->StatusEffectContainer->LoadStatusEffects();
+ 
+     charutils::LoadEquip(PChar);
++    charutils::RefreshStyleOwnership(PChar, false);
+     charutils::EmptyRecycleBin(PChar);
+ 
+     const bool canRestore = zoneutils::IsResidentialArea(PChar) && charStats.hp > 0;
+@@ -2362,6 +2363,31 @@ auto canEquipItemOnAnyJob(CCharEntity* PChar, const CItemEquipment* PItem) -> bo
+     return false;
+ }
+ 
++// ZenithXI glamour: the current main job must be able to wear the item, and any of the character's jobs must reach its level
++auto canGlamourItem(CCharEntity* PChar, const CItemEquipment* PItem) -> bool
++{
++    if (PItem == nullptr)
++    {
++        return true;
++    }
++
++    const uint8 mainJob = static_cast<uint8>(PChar->GetMJob());
++    if (mainJob == 0 || (PItem->getJobs() & (1 << (mainJob - 1))) == 0)
++    {
++        return false;
++    }
++
++    for (uint8 i = 1; i < MAX_JOBTYPE; i++)
++    {
++        if (PItem->getReqLvl() <= PChar->jobs.job[i])
++        {
++            return true;
++        }
++    }
++
++    return false;
++}
++
+ auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemEquipment* AItem) -> bool
+ {
+     if (AItem && PItem)
+@@ -2369,7 +2395,7 @@ auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemE
+         // Shield special case
+         if (AItem->IsShield() && PItem->IsShield())
+         {
+-            return HasItem(PChar, AItem->getID()) && canEquipItemOnAnyJob(PChar, AItem);
++            return HasItem(PChar, AItem->getID()) && canGlamourItem(PChar, AItem);
+         }
+ 
+         const auto* PWeapon = dynamic_cast<const CItemWeapon*>(PItem);
+@@ -2384,7 +2410,7 @@ auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemE
+ 
+         if (PWeapon && AWeapon && PWeapon->getSkillType() == AWeapon->getSkillType())
+         {
+-            return HasItem(PChar, AItem->getID()) && canEquipItemOnAnyJob(PChar, AItem);
++            return HasItem(PChar, AItem->getID()) && canGlamourItem(PChar, AItem);
+         }
+     }
+     return false;
+@@ -2534,7 +2560,7 @@ void UpdateArmorStyle(CCharEntity* PChar, uint8 equipSlotID)
+         appearanceModel = appearance->getModelId();
+     }
+ 
+-    if (!canEquipItemOnAnyJob(PChar, appearance))
++    if (!canGlamourItem(PChar, appearance))
+     {
+         return;
+     }
+@@ -2622,6 +2648,96 @@ void UpdateRemovedSlotsLookForLockStyle(CCharEntity* PChar)
+     }
+ }
+ 
++// ZenithXI glamour: a style item the character no longer owns in any bag but the recycle bin stops showing.
++// Its slot, and any slot it hid, go back to the worn item, the same as a slot left out of a lockstyle.
++void RefreshStyleOwnership(CCharEntity* PChar, bool sendUpdate)
++{
++    if (PChar == nullptr || !PChar->getStyleLocked())
++    {
++        return;
++    }
++
++    uint32 refreshSlots = 0;
++
++    for (uint8 slot = SLOT_MAIN; slot <= SLOT_FEET; ++slot)
++    {
++        const uint16 itemId = PChar->styleItems[slot];
++        if (itemId == 0 || HasItem(PChar, itemId, IncludeRecycleBin::No))
++        {
++            continue;
++        }
++
++        refreshSlots |= 1 << slot;
++
++        // a slot the lost item hid (Black Cloak over the head) shows the worn gear again too
++        if (const auto* PStyle = xi::items::lookup<CItemEquipment>(itemId))
++        {
++            refreshSlots |= PStyle->getRemoveSlotLookId();
++            if (PStyle->getRemoveSlotLookId() == 0)
++            {
++                refreshSlots |= PStyle->getRemoveSlotId();
++            }
++        }
++    }
++
++    if (refreshSlots == 0)
++    {
++        return;
++    }
++
++    for (uint8 slot = SLOT_MAIN; slot <= SLOT_FEET; ++slot)
++    {
++        if ((refreshSlots & (1 << slot)) == 0)
++        {
++            continue;
++        }
++
++        const uint16 itemId = PChar->styleItems[slot];
++        if (itemId != 0 && HasItem(PChar, itemId, IncludeRecycleBin::No))
++        {
++            continue;
++        }
++
++        PChar->styleItems[slot] = 0;
++        if (const auto* PEquip = PChar->getEquip(static_cast<SLOTTYPE>(slot)))
++        {
++            PChar->styleItems[slot] = PEquip->getID();
++        }
++    }
++
++    for (uint8 slot = SLOT_MAIN; slot <= SLOT_FEET; ++slot)
++    {
++        if ((refreshSlots & (1 << slot)) == 0)
++        {
++            continue;
++        }
++
++        switch (slot)
++        {
++            case SLOT_MAIN:
++            case SLOT_SUB:
++            case SLOT_RANGED:
++            case SLOT_AMMO:
++                UpdateWeaponStyle(PChar, slot, PChar->getEquip(static_cast<SLOTTYPE>(slot)));
++                break;
++            default:
++                UpdateArmorStyle(PChar, slot);
++                break;
++        }
++    }
++
++    UpdateRemovedSlotsLookForLockStyle(PChar);
++
++    PChar->setPersist(CharPersist::Look);
++
++    if (sendUpdate)
++    {
++        PChar->pushPacket<GP_SERV_COMMAND_GRAP_LIST>(PChar);
++        PChar->pushPacket<CCharSyncPacket>(PChar);
++        PChar->updatemask |= UPDATE_LOOK;
++    }
++}
++
+ /// <summary>
+ /// Updates the Char's look to account for gear that occupies multiple slots
+ /// This includes items like Black Cloak which restricts the equip AND look of headgear.
+@@ -2773,6 +2889,9 @@ void AddItemToRecycleBin(CCharEntity* PChar, uint32 container, uint8 slotID, uin
+         luautils::OnItemDrop(PChar, PInserted, IsRecycleBin::Yes);
+     }
+     PChar->pushPacket<GP_SERV_COMMAND_ITEM_SAME>(PChar);
++
++    // ZenithXI glamour: an item in the recycle bin no longer counts as owned
++    RefreshStyleOwnership(PChar);
+ }
+ 
+ void EmptyRecycleBin(CCharEntity* PChar)
+diff --git a/src/map/utils/charutils.h b/src/map/utils/charutils.h
+index 1527bf815c..b2cda5a6f1 100644
+--- a/src/map/utils/charutils.h
++++ b/src/map/utils/charutils.h
+@@ -154,8 +154,10 @@ void SetStyleLock(CCharEntity* PChar, bool isStyleLocked);
+ void UpdateWeaponStyle(CCharEntity* PChar, uint8 equipSlotID, CItemEquipment* PItem);
+ void UpdateArmorStyle(CCharEntity* PChar, uint8 equipSlotID);
+ auto canEquipItemOnAnyJob(CCharEntity* PChar, const CItemEquipment* PItem) -> bool;
++auto canGlamourItem(CCharEntity* PChar, const CItemEquipment* PItem) -> bool;
+ auto hasValidStyle(CCharEntity* PChar, const CItemEquipment* PItem, const CItemEquipment* AItem) -> bool;
+ void UpdateRemovedSlotsLookForLockStyle(CCharEntity* PChar);
++void RefreshStyleOwnership(CCharEntity* PChar, bool sendUpdate = true);
+ void UpdateRemovedSlotsLook(CCharEntity* PChar);
+ void AddItemToRecycleBin(CCharEntity* PChar, uint32 container, uint8 slotID, uint8 quantity);
+ void EmptyRecycleBin(CCharEntity* PChar);
