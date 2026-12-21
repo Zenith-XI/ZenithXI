@@ -5,10 +5,12 @@
 --   LSB allows three
 -- - every call starts a 15 minute cooldown in [TRUST]Cooldown1, or in [TRUST]Cooldown2 when slot 1 is
 --   busy and LB1 is done; a call is blocked while every slot the player has is cooling down
+-- - dismissing a living Trust with at least 75% HP and MP clears only its own active cooldown
 -- - a player seeking a party may call trusts (LSB refuses), and the LFP flag comes back afterwards
 -- - completing In Defiant Challenge for the first time sets [TRUST]Additional
 -- - the client's spell timer cannot show the cooldown (beta ticket #78), so a summon prints when the
---   player can call again, and a refused call prints 'ZenithXI Trust cooldown' with the time left.
+--   player can call again. A refused cast, depleted dismissal or completed zone-in prints
+--   'Trust charge cooldown' with the time left if another summon is blocked by the cooldown.
 --   The chat lines are read back from the 0x017 packets printToPlayer sends.
 -- The seeking-party bypass is not covered: it calls player:setSeekingParty, which the C++ module
 -- modules/zenith-public/cpp/lfp_with_trusts.cpp binds. C++ modules are built into xi_map only, not
@@ -49,6 +51,19 @@ describe('Zenith trust limits', function()
         assert(GetSystemTime() - player:getPartyLastMemberJoinedTime() >= 120, 'precondition: LSB still blocks a new party member')
     end
 
+    -- Use the module's spawn path, not the bare engine spawnTrust fixture.
+    local function summonForCooldown(spellId)
+        xi.trust.spawn(GetPlayerByID(player:getID()), GetSpell(spellId))
+
+        for _, member in ipairs(player:getPartyWithTrusts()) do
+            if member:isTrust() and member:getTrustID() == spellId then
+                return member
+            end
+        end
+
+        error(string.format('precondition: Trust %d did not spawn', spellId))
+    end
+
     local function unlockSecondSlot()
         player:setCharVar('[TRUST]Additional', 1)
     end
@@ -80,7 +95,7 @@ describe('Zenith trust limits', function()
         local all   = chatLines()
         local found = {}
         for _, line in ipairs(all) do
-            if string.find(line, 'ZenithXI Trust cooldown', 1, true) then
+            if string.find(line, 'Trust charge cooldown', 1, true) then
                 table.insert(found, line)
             end
         end
@@ -119,8 +134,8 @@ describe('Zenith trust limits', function()
     it('dismisses trusts on entering Save the Children and blocks new summons', function()
         player:setNation(xi.nation.SANDORIA)
         player:addMission(xi.mission.log_id.SANDORIA, xi.mission.id.sandoria.SAVE_THE_CHILDREN)
-        player:gotoZone(xi.zone.NORTHERN_SAN_DORIA)
-        player.entities:gotoAndTrigger('Arnau', { eventId = 693 })
+        -- Set the mission state granted by Arnau's cutscene directly.
+        player:setMissionStatus(xi.mission.log_id.SANDORIA, 2)
         player:gotoZone(xi.zone.GHELSBA_OUTPOST)
 
         -- This battlefield is in the same zone. Entry must dismiss the existing trust.
@@ -173,6 +188,200 @@ describe('Zenith trust limits', function()
             string.format('expected a cooldown about %d s out, got %d (now %d)', cooldownTime, cooldown, GetSystemTime()))
     end)
 
+    it('clears the cooldown when a Trust at the 75 percent HP and MP thresholds is dismissed', function()
+        local trust = summonForCooldown(xi.magic.spell.KUPIPI)
+        assert(trust:getMaxMP() > 0, 'precondition: Kupipi has no MP pool')
+        assert(player:getCharVar('[TRUST]Cooldown1') > GetSystemTime())
+
+        trust:setHP(math.ceil(trust:getMaxHP() * 75 / 100))
+        trust:setMP(math.ceil(trust:getMaxMP() * 75 / 100))
+
+        -- Dismiss synchronously so a recovery tick cannot mask an off-by-one
+        -- error at the boundary.
+        player:clearTrusts()
+        assert(trustCount() == 0)
+        assert(player:getCharVar('[TRUST]Cooldown1') == 0)
+    end)
+
+    it('clears the cooldown after a healthy Trust is manually released', function()
+        local trust = summonForCooldown(xi.magic.spell.KUPIPI)
+        assert(player:getCharVar('[TRUST]Cooldown1') > GetSystemTime())
+
+        local name = trust:getPacketName()
+        player.packets:clear()
+        player.actions:trigger(trust)
+        xi.test.world:skipTime(3)
+
+        assert(trustCount() == 0, 'the manual release did not dismiss Kupipi')
+        assert(player:getCharVar('[TRUST]Cooldown1') == 0)
+
+        local lines = cooldownLines()
+        local expected = string.format('Trust charge cooldown: Charge 1 restored (%s).', name)
+        assert(#lines == 1 and lines[1] == expected, 'expected one slot 1 cooldown-cleared notice')
+    end)
+
+    it('retains the cooldown when either HP or MP is below the threshold', function()
+        for _, resource in ipairs({ 'HP', 'MP' }) do
+            player:setCharVar('[TRUST]Cooldown1', 0)
+            local trust = summonForCooldown(xi.magic.spell.KUPIPI)
+            assert(trust:getMaxMP() > 0, 'precondition: Kupipi has no MP pool')
+            local cooldown = player:getCharVar('[TRUST]Cooldown1')
+            assert(cooldown > GetSystemTime())
+
+            if resource == 'HP' then
+                trust:setHP(math.ceil(trust:getMaxHP() * 75 / 100) - 1)
+            else
+                trust:setMP(math.ceil(trust:getMaxMP() * 75 / 100) - 1)
+            end
+
+            player.packets:clear()
+            player:clearTrusts()
+            assert(trustCount() == 0)
+            assert(player:getCharVar('[TRUST]Cooldown1') == cooldown, string.format('the cooldown cleared with low %s', resource))
+            xi.test.world:skipTime(1)
+            local lines = cooldownLines()
+            assert(#lines == 1, 'expected one retained cooldown notice')
+            assert(string.find(lines[1], 'summon another Trust in', 1, true), 'expected the remaining cooldown, not a restored charge')
+            local seconds = secondsIn(lines[1])
+            assert(seconds > 0 and seconds <= cooldownTime, 'expected a positive remaining cooldown')
+            xi.test.world:skipTime(4)
+        end
+    end)
+
+    it('allows a healthy Trust with no MP pool to be dismissed', function()
+        local trust = summonForCooldown(xi.magic.spell.NAJI)
+        assert(trust:getMaxMP() == 0, 'precondition: Naji has an MP pool')
+        assert(player:getCharVar('[TRUST]Cooldown1') > GetSystemTime())
+
+        player:clearTrusts()
+
+        assert(player:getCharVar('[TRUST]Cooldown1') == 0)
+    end)
+
+    it('clears a healthy Trust cooldown on zoning but retains a depleted one', function()
+        summonForCooldown(xi.magic.spell.KUPIPI)
+        assert(player:getCharVar('[TRUST]Cooldown1') > GetSystemTime())
+
+        player:gotoZone(xi.zone.EAST_RONFAURE)
+        assert(trustCount() == 0)
+        assert(player:getCharVar('[TRUST]Cooldown1') == 0)
+        assert(canCast(xi.magic.spell.KUPIPI) == 0, 'healthy zoning still blocks the next summon')
+
+        local trust = summonForCooldown(xi.magic.spell.KUPIPI)
+        trust:setMP(0)
+        local cooldown = player:getCharVar('[TRUST]Cooldown1')
+        assert(cooldown > GetSystemTime())
+
+        player.packets:clear()
+        player:gotoZone(xi.zone.WEST_RONFAURE)
+        assert(trustCount() == 0)
+        assert(player:getCharVar('[TRUST]Cooldown1') == cooldown)
+
+        local lines = cooldownLines()
+        assert(#lines == 1 and string.find(lines[1], 'summon another Trust in', 1, true), 'expected a remaining cooldown notice after zoning')
+        assert(secondsIn(lines[1]) > 0, 'the zone-in notice did not contain the remaining time')
+        assert(canCast(xi.magic.spell.KUPIPI) == xi.msg.basic.TRUST_NO_CAST_TRUST)
+    end)
+
+    it('reports a blocked summon on zoning even without a Trust present', function()
+        player:setCharVar('[TRUST]Cooldown1', GetSystemTime() + 600)
+        player.packets:clear()
+        player:gotoZone(xi.zone.EAST_RONFAURE)
+        assert(trustCount() == 0)
+
+        local lines = cooldownLines()
+        assert(#lines == 1 and string.find(lines[1], 'summon another Trust in', 1, true), 'expected one zone-in cooldown notice')
+        local seconds = secondsIn(lines[1])
+        assert(seconds > 0 and seconds <= 600, 'expected the remaining cooldown')
+
+        unlockSecondSlot()
+        player.packets:clear()
+        player:gotoZone(xi.zone.WEST_RONFAURE)
+        lines = cooldownLines()
+        assert(#lines == 0, 'a free unlocked charge should suppress the zone-in notice')
+    end)
+
+    it('clears only the healthy cooldown when two living Trusts are removed', function()
+        unlockSecondSlot()
+        local first = summonForCooldown(xi.magic.spell.KUPIPI)
+        local second = summonForCooldown(xi.magic.spell.NAJI)
+        local name = second:getPacketName()
+        first:setMP(0)
+
+        local cooldown = player:getCharVar('[TRUST]Cooldown1')
+        assert(cooldown > GetSystemTime())
+        assert(player:getCharVar('[TRUST]Cooldown2') > GetSystemTime())
+
+        player.packets:clear()
+        player:clearTrusts()
+        assert(trustCount() == 0)
+        assert(player:getCharVar('[TRUST]Cooldown1') == cooldown)
+        assert(player:getCharVar('[TRUST]Cooldown2') == 0)
+
+        xi.test.world:skipTime(1)
+        local lines = cooldownLines()
+        local expected = string.format('Trust charge cooldown: Charge 2 restored (%s).', name)
+        assert(#lines == 1 and lines[1] == expected, 'expected one slot 2 cooldown-cleared notice')
+    end)
+
+    it('prints one remaining cooldown notice when both deployed Trusts are depleted', function()
+        unlockSecondSlot()
+        local first = summonForCooldown(xi.magic.spell.KUPIPI)
+        local second = summonForCooldown(xi.magic.spell.NAJI)
+        first:setMP(0)
+        second:setHP(1)
+        player.packets:clear()
+        player:clearTrusts()
+        xi.test.world:skipTime(1)
+
+        assert(player:getCharVar('[TRUST]Cooldown1') > GetSystemTime())
+        assert(player:getCharVar('[TRUST]Cooldown2') > GetSystemTime())
+        local lines = cooldownLines()
+        assert(#lines == 1 and string.find(lines[1], 'summon another Trust in', 1, true), 'expected one remaining cooldown notice')
+    end)
+
+    it('retains a defeated Trust cooldown when the other Trust is dismissed healthy', function()
+        unlockSecondSlot()
+        local first = summonForCooldown(xi.magic.spell.KUPIPI)
+        summonForCooldown(xi.magic.spell.NAJI)
+
+        local cooldown = player:getCharVar('[TRUST]Cooldown1')
+        assert(cooldown > GetSystemTime())
+        assert(player:getCharVar('[TRUST]Cooldown2') > GetSystemTime())
+
+        first:setHP(0)
+        xi.test.world:skipTime(1)
+        assert(trustCount() == 1, 'precondition: defeated Trust was not removed')
+
+        player:clearTrusts()
+        assert(trustCount() == 0)
+        assert(player:getCharVar('[TRUST]Cooldown1') == cooldown)
+        assert(player:getCharVar('[TRUST]Cooldown2') == 0)
+    end)
+
+    it('does not clear a cooldown slot reused after the original Trust timer expires', function()
+        unlockSecondSlot()
+        local first = summonForCooldown(xi.magic.spell.KUPIPI)
+        local oldCooldown = player:getCharVar('[TRUST]Cooldown1')
+
+        -- Charvars use Earth time, not the steady clock used by skipTime.
+        xi.test.world:skipVanaDays(1)
+        assert(GetSystemTime() > oldCooldown, 'precondition: the original cooldown has not expired')
+
+        local second = summonForCooldown(xi.magic.spell.NAJI)
+        local newCooldown = player:getCharVar('[TRUST]Cooldown1')
+        assert(newCooldown > GetSystemTime() and newCooldown ~= oldCooldown)
+        second:setHP(1)
+
+        player.actions:trigger(first)
+        xi.test.world:skipTime(3)
+        assert(trustCount() == 1)
+        assert(player:getCharVar('[TRUST]Cooldown1') == newCooldown)
+
+        player:clearTrusts()
+        assert(player:getCharVar('[TRUST]Cooldown1') == newCooldown)
+    end)
+
     it('refuses a call while slot 1 cools down without the LB1 unlock', function()
         player:setCharVar('[TRUST]Cooldown1', GetSystemTime() + 600)
 
@@ -219,8 +428,8 @@ describe('Zenith trust limits', function()
         assert(trustCount() == 1, 'precondition: the Shantotto cast did not summon her')
 
         local lines, all = cooldownLines()
-        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown notice after the summon, got %d (chat: %s)', #lines, all))
-        assert(string.find(lines[1], 'call another Trust in', 1, true), string.format('the summon notice does not say when the next call is possible: %s', lines[1]))
+        assert(#lines == 1, string.format('expected one Trust charge cooldown notice after the summon, got %d (chat: %s)', #lines, all))
+        assert(string.find(lines[1], 'summon another Trust in', 1, true), string.format('the summon notice does not say when the next call is possible: %s', lines[1]))
 
         local seconds = secondsIn(lines[1])
         assert(seconds >= cooldownTime - 5 and seconds <= cooldownTime, string.format('expected about %d s in the summon notice, got %d: %s', cooldownTime, seconds, lines[1]))
@@ -233,8 +442,8 @@ describe('Zenith trust limits', function()
         xi.trust.spawn(GetPlayerByID(player:getID()), GetSpell(xi.magic.spell.SHANTOTTO))
 
         local lines, all = cooldownLines()
-        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown notice after the summon, got %d (chat: %s)', #lines, all))
-        assert(string.find(lines[1], '15:00 started', 1, true) and string.find(lines[1], 'one more Trust call ready', 1, true),
+        assert(#lines == 1, string.format('expected one Trust charge cooldown notice after the summon, got %d (chat: %s)', #lines, all))
+        assert(string.find(lines[1], '15:00 started', 1, true) and string.find(lines[1], 'One charge remains available', 1, true),
             string.format('the notice does not say the cooldown started and the other slot is free: %s', lines[1]))
     end)
 
@@ -246,14 +455,14 @@ describe('Zenith trust limits', function()
         xi.trust.spawn(GetPlayerByID(player:getID()), GetSpell(xi.magic.spell.SHANTOTTO))
 
         local lines, all = cooldownLines()
-        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown notice after the summon, got %d (chat: %s)', #lines, all))
+        assert(#lines == 1, string.format('expected one Trust charge cooldown notice after the summon, got %d (chat: %s)', #lines, all))
 
         -- Slot 1 frees up first (about 600 s), not the 900 s slot 2 just started
         local seconds = secondsIn(lines[1])
         assert(seconds >= 595 and seconds <= 600, string.format('expected about 600 s (slot 1) in the notice, got %d: %s', seconds, lines[1]))
     end)
 
-    it('names the ZenithXI Trust cooldown and the time left when a call is refused', function()
+    it('names the Trust charge cooldown and the time left when a call is refused', function()
         player:setCharVar('[TRUST]Cooldown1', GetSystemTime() + 600)
         player.packets:clear()
 
@@ -262,7 +471,7 @@ describe('Zenith trust limits', function()
         assert(result == xi.msg.basic.TRUST_NO_CAST_TRUST, string.format('precondition: expected the cooldown refusal %d, got %d', xi.msg.basic.TRUST_NO_CAST_TRUST, result))
 
         local lines, all = cooldownLines()
-        assert(#lines == 1, string.format('expected one ZenithXI Trust cooldown line with the refusal, got %d (chat: %s)', #lines, all))
+        assert(#lines == 1, string.format('expected one Trust charge cooldown line with the refusal, got %d (chat: %s)', #lines, all))
 
         local seconds = secondsIn(lines[1])
         assert(seconds >= 595 and seconds <= 600, string.format('expected about 600 s left in the refusal, got %d: %s', seconds, lines[1]))

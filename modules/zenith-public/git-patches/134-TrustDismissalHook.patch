@@ -1,0 +1,16 @@
+Notify Trust listeners of a living dismissal before detaching the master.
+---
+diff --git a/src/map/ai/controllers/trust_controller.cpp b/src/map/ai/controllers/trust_controller.cpp
+--- a/src/map/ai/controllers/trust_controller.cpp
++++ b/src/map/ai/controllers/trust_controller.cpp
+@@ -80,4 +80,10 @@
+ void CTrustController::Despawn()
+ {
++    if (POwner->PMaster && POwner->isAlive())
++    {
++        auto* PTrust = static_cast<CTrustEntity*>(POwner);
++        POwner->PAI->EventHandler.triggerListener("TRUST_DISMISS", PTrust);
++    }
++
+     POwner->PMaster   = nullptr;
+     POwner->animation = xi::Animation::Despawn;
