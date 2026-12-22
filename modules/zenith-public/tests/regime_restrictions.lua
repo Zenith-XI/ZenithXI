@@ -216,6 +216,12 @@ describe('Zenith regime restrictions', function()
             GetMobByID(mob:getID()):updateEnmityFromDamage(GetPlayerByID(player:getID()), 1)
         end)
 
+        -- The hare is shared by every file and stays engaged on this player's target index, which the
+        -- next player spawned in West Ronfaure reuses: it would start with enmity and could not call Trusts.
+        after_each(function()
+            mob:respawn()
+        end)
+
         -- Patch case: passes with and without the module file.
         it('pays a third of the page tabs', function()
             -- West Ronfaure page 1: regime 1, six of target 1, reward 270 gil -> LSB 27 tabs, patch 9
