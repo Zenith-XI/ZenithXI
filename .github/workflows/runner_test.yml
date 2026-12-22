@@ -219,12 +219,14 @@ jobs:
           command: python -m tools.ci.startup_checks ${{ inputs.multi_process && 'multi' || '' }}
 
       # Module tests use expansion zones, and a zone with zoneip 0 never runs its onInitialize.
+      # The multi-process startup checks also leave odd zones on port 54231, and xi_test skips module
+      # overrides for zones on a port other than its own (54230).
       - name: Enable every zone for xi_test
         if: ${{ !cancelled() && inputs.xi_test }}
         env:
           MYSQL_CMD: ${{ runner.os == 'Windows' && 'mysql -u root' || (runner.os == 'Linux' && 'sudo mysql' || 'mysql') }}
         run: |
-          ${{ env.MYSQL_CMD }} ${{ env.XI_NETWORK_SQL_DATABASE }} -e "UPDATE zone_settings SET zoneip = '127.0.0.1', zoneport = 54230 WHERE zoneip = '0';"
+          ${{ env.MYSQL_CMD }} ${{ env.XI_NETWORK_SQL_DATABASE }} -e "UPDATE zone_settings SET zoneip = '127.0.0.1', zoneport = 54230 WHERE zoneip = '0' OR zoneport = 54231;"
 
       # Only the Zenith module tests run for now. LSB's own tests hang in the Chocobo Circuit and
       # raising suites when run after the module tests, and some check behaviour Zenith changes on
