@@ -1,0 +1,38 @@
+Offer A Chocobo Riding Game with -3, the value the client plays the dialogue and menu for.
+---
+diff --git a/scripts/globals/chocobo_riding_game.lua b/scripts/globals/chocobo_riding_game.lua
+index 3bebf7b7c1..3586a27a70 100644
+--- a/scripts/globals/chocobo_riding_game.lua
++++ b/scripts/globals/chocobo_riding_game.lua
+@@ -89,7 +89,8 @@ xi.chocoboGame.startRaceEvent = function(player, destination, eventSucceed)
+ 
+     -- Temp destination var until player confirms race
+     player:setCharVar('[ChocoGame]DestCity', destination)
+-    player:startEvent(eventSucceed, -1, 0, 0, eventParam)
++    -- The client plays the offer for -3. With -1 it skips the dialogue and mounts the player.
++    player:startEvent(eventSucceed, -3, 0, 0, eventParam)
+ end
+ 
+ -- Apply race vars, check for csid and option is done in rental_chocobo.lua
+diff --git a/scripts/tests/systems/chocobo_racing.lua b/scripts/tests/systems/chocobo_racing.lua
+index 9f82a39d1d..325ca6f746 100644
+--- a/scripts/tests/systems/chocobo_racing.lua
++++ b/scripts/tests/systems/chocobo_racing.lua
+@@ -4,7 +4,7 @@
+ local raisingClient = require('scripts.tests.systems.chocobo_raising.client')
+ 
+ describe('Chocobo race offers', function()
+-    it('starts the offer with -1, which plays the delivery dialogue', function()
++    it('starts the offer with -3, which plays the delivery dialogue', function()
+         local player = xi.test.world:spawnPlayer({ level = 20, zone = xi.zone.SOUTHERN_SAN_DORIA })
+         local client = raisingClient.forNPC(player, 'Camereine', 599)
+ 
+@@ -12,7 +12,7 @@ describe('Chocobo race offers', function()
+         xi.chocoboGame.startRaceEvent(player, xi.zone.SOUTH_GUSTABERG, 599)
+ 
+         local start = assert(raisingClient.eventStart(client), 'Expected the race offer')
+-        assert(start.params[0] == 0xFFFFFFFF, string.format('Expected param 0 of -1, got %d', start.params[0]))
++        assert(start.params[0] == 0xFFFFFFFD, string.format('Expected param 0 of -3, got %d', start.params[0]))
+         player.events:finish()
+     end)
+ 
