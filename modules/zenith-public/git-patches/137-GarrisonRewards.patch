@@ -1,0 +1,303 @@
+diff --git a/scripts/globals/garrison.lua b/scripts/globals/garrison.lua
+index 8ea8f98..be490a5 100644
+--- a/scripts/globals/garrison.lua
++++ b/scripts/globals/garrison.lua
+@@ -333,40 +333,73 @@ end
+ -- Garrison Reward handling.
+ -----------------------------------
+ 
+--- Distributes loot amongst all players
+-xi.garrison.handleLootRolls = function(levelCap, players)
+-    local lootGroup = xi.garrison.loot[levelCap]
+-    local firstPlayer = players[1]
+-
+-    -- completion of garrison gives a random item from the pool per player
+-    lootGroup.quantity = #players
+-    local lootTable = { lootGroup }
+-    local selectedLoot = utils.selectFromLootGroups(firstPlayer, lootTable)
+-    for _, entry in ipairs(selectedLoot) do
+-        -- garrison completion loot has no gil
+-        firstPlayer:addTreasure(entry.itemId) -- nil npc parameter for addTreasure gives no message, on purpose
++-- Add one set of completion rewards to the treasure pool with the most eligible players.
++xi.garrison.handleLootRolls = function(levelCap, players, survivors)
++    if #players == 0 or survivors <= 0 then
++        return
+     end
+-end
+ 
+-xi.garrison.handleGilPayout = function(levelCap, players)
+-    -- We have two captures at level 30 being rewarded a total of 3k gil.
+-    -- This is an assumption of how the rest of tiers work.
+-    local payout = xi.settings.main.GIL_RATE * levelCap * 100 * #players
++    local loot        = xi.garrison.loot[levelCap]
++    local eligibleIDs = {}
++    for _, player in ipairs(players) do
++        eligibleIDs[player:getID()] = true
++    end
+ 
+-    debugLog('Payout: ' .. payout)
++    local rewardPool   = nil
++    local largestCount = 0
++    for _, player in ipairs(players) do
++        local pool = player:getTreasurePool()
++        if pool ~= nil then
++            local count = 0
++            for _, member in ipairs(pool:getMembers()) do
++                if eligibleIDs[member:getID()] then
++                    count = count + 1
++                end
++            end
+ 
+-    if #players > 0 then
+-        for _, player in ipairs(players) do
+-            if player ~= nil then
+-                local gil = payout / #players
++            if count > largestCount then
++                rewardPool = pool
++                largestCount = count
++            end
++        end
++    end
+ 
+-                player:addGil(gil)
+-                player:messageSpecial(zones[player:getZoneID()].text.GIL_OBTAINED, gil)
++    if rewardPool == nil then
++        return
++    end
++
++    for _, tier in ipairs(xi.garrison.rewardTiers) do
++        if survivors >= tier.minSurvivors then
++            for _ = 1, tier.scrolls do
++                rewardPool:addItem(loot.scroll, nil)
++            end
++
++            -- Independent, equally weighted rolls: duplicate equipment is allowed.
++            for _ = 1, tier.equipment do
++                rewardPool:addItem(loot.equipment[math.randomInt(1, #loot.equipment)], nil)
+             end
++
++            return
+         end
+     end
+ end
+ 
++xi.garrison.handleGilPayout = function(levelCap, players, survivors)
++    if #players == 0 or survivors <= 0 then
++        return
++    end
++
++    local payout = xi.settings.main.GIL_RATE * xi.garrison.loot[levelCap].gilPerSurvivor * survivors
++    local gil    = math.floor(payout / #players)
++
++    debugLogf('Payout per player: %d', gil)
++
++    for _, player in ipairs(players) do
++        player:addGil(gil)
++        player:messageSpecial(zones[player:getZoneID()].text.GIL_OBTAINED, gil)
++    end
++end
++
+ -----------------------------------
+ -- Garrison Progression handling.
+ -----------------------------------
+@@ -574,13 +607,39 @@ xi.garrison.tick = function(npc)
+ 
+         [xi.garrison.state.GRANT_LOOT] = function()
+             debugLog('State: Grant Loot')
+-            debugPrintToPlayers(players, 'Mission success')
+-            messagePlayers(npc, players, ID.text.GARRISON_BASE + 36)
++            -- Mark the reward state consumed before granting anything so it cannot pay twice.
++            zoneData.state = xi.garrison.state.ENDED
+ 
+-            xi.garrison.handleLootRolls(zoneData.levelCap, players)
+-            xi.garrison.handleGilPayout(zoneData.levelCap, players)
++            local survivors = #zoneData.npcs - zoneData.deadNPCCount
++            if survivors <= 0 then
++                return
++            end
+ 
+-            zoneData.state = xi.garrison.state.ENDED
++            -- Only the original, still-restricted participants in this zone are eligible.
++            -- Iterate the roster rather than the mapped players, which can have holes.
++            local eligiblePlayers = {}
++            local cap             = zoneData.levelCap == 99 and xi.settings.main.MAX_LEVEL or zoneData.levelCap
++            for index in ipairs(zoneData.players) do
++                local player = players[index]
++                if
++                    player ~= nil and
++                    player:getZoneID() == zone:getID() and
++                    player:hasStatusEffect(xi.effect.LEVEL_RESTRICTION) and
++                    player:getConfrontationEffect() == cap
++                then
++                    table.insert(eligiblePlayers, player)
++                end
++            end
++
++            if #eligiblePlayers == 0 then
++                return
++            end
++
++            debugPrintToPlayers(eligiblePlayers, 'Mission success')
++            messagePlayers(npc, eligiblePlayers, ID.text.GARRISON_BASE + 36)
++
++            xi.garrison.handleLootRolls(zoneData.levelCap, eligiblePlayers, survivors)
++            xi.garrison.handleGilPayout(zoneData.levelCap, eligiblePlayers, survivors)
+         end,
+ 
+         [xi.garrison.state.ENDED] = function()
+diff --git a/scripts/globals/garrison_data.lua b/scripts/globals/garrison_data.lua
+index 30d60e2..07ec5ef 100644
+--- a/scripts/globals/garrison_data.lua
++++ b/scripts/globals/garrison_data.lua
+@@ -160,73 +160,103 @@ xi.garrison.allyLooks =
+     },
+ }
+ 
+--- Loot is determined by LevelCap
++-- Completion rewards by level cap. Gil is a shared total per surviving allied NPC.
+ xi.garrison.loot =
+ {
+     [20] =
+     {
+-        { itemId = xi.item.DRAGON_CHRONICLES, weight = 1000 },
+-        { itemId = xi.item.GARRISON_TUNICA,   weight =  350 },
+-        { itemId = xi.item.GARRISON_BOOTS,    weight =  350 },
+-        { itemId = xi.item.GARRISON_HOSE,     weight =  350 },
+-        { itemId = xi.item.GARRISON_GLOVES,   weight =  350 },
+-        { itemId = xi.item.GARRISON_SALLET,   weight =  350 },
++        scroll         = xi.item.DRAGON_CHRONICLES,
++        gilPerSurvivor = 2000,
++        equipment      =
++        {
++            xi.item.GARRISON_TUNICA,
++            xi.item.GARRISON_BOOTS,
++            xi.item.GARRISON_HOSE,
++            xi.item.GARRISON_GLOVES,
++            xi.item.GARRISON_SALLET,
++        },
+     },
+     [30] =
+     {
+-        { itemId = xi.item.DRAGON_CHRONICLES, weight = 1000 },
+-        { itemId = xi.item.MILITARY_GUN,      weight =  350 },
+-        { itemId = xi.item.MILITARY_POLE,     weight =  350 },
+-        { itemId = xi.item.MILITARY_HARP,     weight =  350 },
+-        { itemId = xi.item.MILITARY_PICK,     weight =  350 },
+-        { itemId = xi.item.MILITARY_SPEAR,    weight =  350 },
+-        { itemId = xi.item.MILITARY_AXE,      weight =  350 },
++        scroll         = xi.item.DRAGON_CHRONICLES,
++        gilPerSurvivor = 3000,
++        equipment      =
++        {
++            xi.item.MILITARY_GUN,
++            xi.item.MILITARY_POLE,
++            xi.item.MILITARY_HARP,
++            xi.item.MILITARY_PICK,
++            xi.item.MILITARY_SPEAR,
++            xi.item.MILITARY_AXE,
++        },
+     },
+     [40] =
+     {
+-        { itemId = xi.item.DRAGON_CHRONICLES, weight = 1000 },
+-        { itemId = xi.item.VARIABLE_MANTLE,   weight =  350 },
+-        { itemId = xi.item.VARIABLE_CAPE,     weight =  350 },
+-        { itemId = xi.item.PROTEAN_RING,      weight =  350 },
+-        { itemId = xi.item.VARIABLE_RING,     weight =  350 },
+-        { itemId = xi.item.MECURIAL_EARRING,  weight =  350 },
++        scroll         = xi.item.DRAGON_CHRONICLES,
++        gilPerSurvivor = 4000,
++        equipment      =
++        {
++            xi.item.VARIABLE_MANTLE,
++            xi.item.VARIABLE_CAPE,
++            xi.item.PROTEAN_RING,
++            xi.item.VARIABLE_RING,
++            xi.item.MECURIAL_EARRING,
++        },
+     },
+     [50] =
+     {
+-        { itemId = xi.item.DRAGON_CHRONICLES, weight = 1000 },
+-        { itemId = xi.item.UNDEAD_EARRING,    weight =  350 },
+-        { itemId = xi.item.ARCANA_EARRING,    weight =  350 },
+-        { itemId = xi.item.VERMIN_EARRING,    weight =  350 },
+-        { itemId = xi.item.BIRD_EARRING,      weight =  350 },
+-        { itemId = xi.item.AMORPH_EARRING,    weight =  350 },
+-        { itemId = xi.item.LIZARD_EARRING,    weight =  350 },
+-        { itemId = xi.item.AQUAN_EARRING,     weight =  350 },
+-        { itemId = xi.item.PLANTOID_EARRING,  weight =  350 },
+-        { itemId = xi.item.BEAST_EARRING,     weight =  350 },
+-        { itemId = xi.item.DEMON_EARRING,     weight =  350 },
+-        { itemId = xi.item.DRAGON_EARRING,    weight =  350 },
+-        { itemId = xi.item.REFRESH_EARRING,   weight =  350 },
+-        { itemId = xi.item.ACCURATE_EARRING,  weight =  350 },
++        scroll         = xi.item.MIRATETES_MEMOIRS,
++        gilPerSurvivor = 5000,
++        equipment      =
++        {
++            xi.item.UNDEAD_EARRING,
++            xi.item.ARCANA_EARRING,
++            xi.item.VERMIN_EARRING,
++            xi.item.BIRD_EARRING,
++            xi.item.AMORPH_EARRING,
++            xi.item.LIZARD_EARRING,
++            xi.item.AQUAN_EARRING,
++            xi.item.PLANTOID_EARRING,
++            xi.item.BEAST_EARRING,
++            xi.item.DEMON_EARRING,
++            xi.item.DRAGON_EARRING,
++            xi.item.REFRESH_EARRING,
++            xi.item.ACCURATE_EARRING,
++        },
+     },
+     [99] =
+     {
+-        { itemId = xi.item.MIRATETES_MEMOIRS, weight = 1000 },
+-        { itemId = xi.item.MIGHTY_BOW,        weight =  350 },
+-        { itemId = xi.item.MIGHTY_CUDGEL,     weight =  350 },
+-        { itemId = xi.item.MIGHTY_POLE,       weight =  350 },
+-        { itemId = xi.item.MIGHTY_TALWAR,     weight =  350 },
+-        { itemId = xi.item.RAI_KUNIMITSU,     weight =  350 },
+-        { itemId = xi.item.NUKEMARU,          weight =  350 },
+-        { itemId = xi.item.MIGHTY_PICK,       weight =  350 },
+-        { itemId = xi.item.MIGHTY_KNIFE,      weight =  350 },
+-        { itemId = xi.item.MIGHTY_ZAGHNAL,    weight =  350 },
+-        { itemId = xi.item.MIGHTY_LANCE,      weight =  350 },
+-        { itemId = xi.item.MIGHTY_AXE,        weight =  350 },
+-        { itemId = xi.item.MIGHTY_PATAS,      weight =  350 },
+-        { itemId = xi.item.MIGHTY_SWORD,      weight =  350 },
++        scroll         = xi.item.MIRATETES_MEMOIRS,
++        gilPerSurvivor = 6000,
++        equipment      =
++        {
++            xi.item.MIGHTY_BOW,
++            xi.item.MIGHTY_CUDGEL,
++            xi.item.MIGHTY_POLE,
++            xi.item.MIGHTY_TALWAR,
++            xi.item.RAI_KUNIMITSU,
++            xi.item.NUKEMARU,
++            xi.item.MIGHTY_PICK,
++            xi.item.MIGHTY_KNIFE,
++            xi.item.MIGHTY_ZAGHNAL,
++            xi.item.MIGHTY_LANCE,
++            xi.item.MIGHTY_AXE,
++            xi.item.MIGHTY_PATAS,
++            xi.item.MIGHTY_SWORD,
++        },
+     },
+ }
+ 
++-- Select the first tier whose minimum survivor count is met.
++xi.garrison.rewardTiers =
++{
++    { minSurvivors = 16, scrolls = 2, equipment = 4 },
++    { minSurvivors = 13, scrolls = 2, equipment = 3 },
++    { minSurvivors = 10, scrolls = 1, equipment = 3 },
++    { minSurvivors =  7, scrolls = 1, equipment = 2 },
++    { minSurvivors =  1, scrolls = 1, equipment = 1 },
++}
++
+ xi.garrison.waves =
+ {
+     -- Each wave consists of different 'mini waves' or spawn groups,

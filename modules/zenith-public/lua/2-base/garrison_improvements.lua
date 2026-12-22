@@ -3,8 +3,12 @@
 local m = Module:new('b_garrison_improvements')
 
 -- Override the gil payout function to also grant outpost warps
-m:addOverride('xi.garrison.handleGilPayout', function(levelCap, players)
-    super(levelCap, players)
+m:addOverride('xi.garrison.handleGilPayout', function(levelCap, players, survivors)
+    if #players == 0 or survivors <= 0 then
+        return
+    end
+
+    super(levelCap, players, survivors)
     -- Then add our custom outpost warp logic
     if #players > 0 then
         local zone = players[1]:getZone()

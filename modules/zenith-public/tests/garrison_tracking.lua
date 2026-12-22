@@ -21,7 +21,7 @@ describe('Zenith garrison tracking', function()
             table.insert(entities, GetPlayerByID(p:getID()))
         end
 
-        xi.garrison.handleGilPayout(30, entities)
+        xi.garrison.handleGilPayout(30, entities, #entities)
     end
 
     local function requireApi()

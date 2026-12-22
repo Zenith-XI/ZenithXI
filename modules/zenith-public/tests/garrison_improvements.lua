@@ -22,7 +22,7 @@ describe('Zenith garrison outpost warps', function()
             table.insert(entities, GetPlayerByID(p:getID()))
         end
 
-        xi.garrison.handleGilPayout(levelCap, entities)
+        xi.garrison.handleGilPayout(levelCap, entities, #entities)
     end
 
     before_each(function()
@@ -54,7 +54,7 @@ describe('Zenith garrison outpost warps', function()
     -- Goes in from the side LSB calls: one tick of LSB's garrison state machine in GRANT_LOOT
     -- (a won garrison) runs handleGilPayout and then moves to ENDED. This notices an override that
     -- went dead (no warp), and an override that raises: the error escapes the tick, the garrison
-    -- is left in GRANT_LOOT and never ends (the QUFIMISLAND / TAVNAZIANARCH enum rename did that).
+    -- could prevent the victory from being recorded.
     it('grants the warp from a real garrison win and lets the garrison end', function()
         local zoneData = xi.garrison.zoneData[xi.zone.VALKURM_DUNES]
         local npc      = GetNPCByID(zones[xi.zone.VALKURM_DUNES].npc.OVERSEER_BASE)
@@ -64,21 +64,30 @@ describe('Zenith garrison outpost warps', function()
         -- zoneData is shared by the whole run, so put back what this case changes
         local saved =
         {
-            state     = zoneData.state,
-            players   = zoneData.players,
-            isRunning = zoneData.isRunning,
+            state        = zoneData.state,
+            players      = zoneData.players,
+            isRunning    = zoneData.isRunning,
+            npcs         = zoneData.npcs,
+            deadNPCCount = zoneData.deadNPCCount,
+            lastTick     = zoneData.lastTick,
         }
 
-        zoneData.players   = { player:getID() }
-        zoneData.state     = xi.garrison.state.GRANT_LOOT
-        zoneData.isRunning = false -- this tick only, no follow-up timer
+        xi.garrison.addLevelCap(GetPlayerByID(player:getID()), zoneData.levelCap)
+        zoneData.npcs         = { 1 }
+        zoneData.deadNPCCount = 0
+        zoneData.players      = { player:getID() }
+        zoneData.state        = xi.garrison.state.GRANT_LOOT
+        zoneData.isRunning    = false -- this tick only, no follow-up timer
 
         local ok, err = pcall(xi.garrison.tick, npc)
         local state   = zoneData.state
 
-        zoneData.state     = saved.state
-        zoneData.players   = saved.players
-        zoneData.isRunning = saved.isRunning
+        zoneData.state        = saved.state
+        zoneData.players      = saved.players
+        zoneData.isRunning    = saved.isRunning
+        zoneData.npcs         = saved.npcs
+        zoneData.deadNPCCount = saved.deadNPCCount
+        zoneData.lastTick     = saved.lastTick
 
         assert(ok, string.format('the garrison tick raised while granting the win: %s', tostring(err)))
         assert(state == xi.garrison.state.ENDED, string.format('garrison did not reach ENDED after granting the win: state %s', tostring(state)))
@@ -93,7 +102,7 @@ describe('Zenith garrison outpost warps', function()
 
         payout({ player })
 
-        local expected = xi.settings.main.GIL_RATE * levelCap * 100
+        local expected = math.floor(xi.settings.main.GIL_RATE * 3000)
         local paid     = player:getGil() - before
         assert(paid == expected, string.format('LSB garrison gil payout changed or no longer runs: expected %d, got %d', expected, paid))
     end)
