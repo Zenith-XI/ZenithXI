@@ -70,11 +70,11 @@ jobs:
         with:
           fetch-depth: 0
           submodules: false
-      - name: Update submodules but allow failures
+      # Name each submodule: this job cannot clone the private modules/zenith-private, and one failed
+      # clone makes git abort before it checks out any of the others, leaving them empty.
+      - name: Update public submodules
         run: |
-          git submodule init
-          git submodule update --recursive --remote --progress --verbose || true
-          # possibly not needed, but LQS module was spitting no errors but modules/LQS was empty, this seems to resolve
+          git submodule update --init --force navmeshes ximeshes
           git submodule update --init --remote --force modules/LQS
 
       # The build job applies the git patches before compiling, but the binaries are all this job
