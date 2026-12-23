@@ -53,17 +53,26 @@ describe('Zenith treasure caskets', function()
         xi.caskets.spawnCasket(GetPlayerByID(player:getID()), GetMobByID(mob:getID()), pos.x, pos.y, pos.z, pos.rot)
     end
 
-    local function rollLow()
-        stub('math.randomFloat', 0)
-        stub('math.randomInt', function(low, _)
-            return low
-        end)
-    end
+    -- Stub the rolls once per case and switch ends through an upvalue. Stubbing a path a second time
+    -- in one case leaves a freed stub installed after the restore, and a later melee swing that calls
+    -- math.randomInt then crashes xi_test.
+    local rollsStubbed = false
+    local rollHighEnd  = false
 
-    local function rollHigh()
+    local function stubRolls(highEnd)
+        rollHighEnd = highEnd
+        if rollsStubbed then
+            return
+        end
+
+        rollsStubbed = true
         stub('math.randomFloat', 0)
-        stub('math.randomInt', function(_, high)
-            return high
+        stub('math.randomInt', function(low, high)
+            if rollHighEnd then
+                return high
+            end
+
+            return low
         end)
     end
 
@@ -88,6 +97,7 @@ describe('Zenith treasure caskets', function()
     end
 
     before_each(function()
+        rollsStubbed = false
         player = xi.test.world:spawnPlayer({ zone = xi.zone.WEST_RONFAURE, job = xi.job.WAR, level = 75 })
         mob    = player.entities:moveTo('Wild_Rabbit')
         mob:respawn()
@@ -101,7 +111,7 @@ describe('Zenith treasure caskets', function()
 
     describe('attempts', function()
         it('gives a locked casket one extra attempt', function()
-            rollLow()
+            stubRolls(false)
             dropCasket()
 
             local spawned = spawnedCaskets()
@@ -113,7 +123,7 @@ describe('Zenith treasure caskets', function()
         end)
 
         it('adds the extra attempt to the new casket only', function()
-            rollLow()
+            stubRolls(false)
             dropCasket()
             local first = spawnedCaskets()[1]
             assert(first ~= nil, 'precondition: the first casket did not drop')
@@ -131,7 +141,7 @@ describe('Zenith treasure caskets', function()
         -- The real path: the spawn_casket mixin calls xi.caskets.spawnCasket when the rabbit dies.
         it('gives the extra attempt to a casket from a real kill', function()
             local spawnSpy = spy('xi.caskets.spawnCasket')
-            rollLow()
+            stubRolls(false)
 
             player:claimAndKillMob(mob)
 
@@ -287,9 +297,9 @@ describe('Zenith treasure caskets', function()
 
             local function spawnAtLevel(level, blue)
                 if blue then
-                    rollHigh()
+                    stubRolls(true)
                 else
-                    rollLow()
+                    stubRolls(false)
                 end
 
                 local existing = {}
@@ -381,7 +391,7 @@ describe('Zenith treasure caskets', function()
 
         -- The real path: opening a blue casket rolls its contents from xi.casket_loot.casketItems.
         it('rolls an opened casket from the module table', function()
-            rollHigh()
+            stubRolls(true)
             dropCasket()
 
             local spawned = spawnedCaskets()

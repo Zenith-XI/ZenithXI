@@ -237,6 +237,12 @@ describe('Zenith GoV page adjustments', function()
             GetMobByID(mob:getID()):updateEnmityFromDamage(GetPlayerByID(player:getID()), 1)
         end)
 
+        -- The hare is shared by every file and stays engaged on this player's target index, which the
+        -- next player spawned in West Ronfaure reuses: it would start with enmity and could not call Trusts.
+        after_each(function()
+            mob:respawn()
+        end)
+
         it('pays the revised gil, tabs and EXP for Gusgen Mines page 7', function()
             player:setLevel(50)
             almostFinish(gusgen)

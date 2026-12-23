@@ -54,7 +54,10 @@ describe('Zenith EXP band caps', function()
         player:addItem(xi.item.CHARIOT_BAND)
         player:equipItem(xi.item.CHARIOT_BAND, nil, xi.slot.RING1)
         assert(player:getEquippedItem(xi.slot.RING1), 'precondition: the Chariot Band is not equipped')
-        xi.test.world:skipTime(6) -- item_usable.useDelay: usable 5 s after it is equipped
+
+        -- item_usable.reuseDelay is 12 h. A band that was never used counts as last used when the
+        -- machine booted, so a freshly booted CI runner refuses it. This also covers the 5 s useDelay.
+        xi.test.world:skipTime(12 * 60 * 60)
 
         local band = player:findItem(xi.item.CHARIOT_BAND)
         player.actions:useItem(player, band:getSlotID(), xi.inv.INVENTORY)
