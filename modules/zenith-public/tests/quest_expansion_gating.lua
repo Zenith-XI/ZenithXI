@@ -1,11 +1,21 @@
--- Converted quest gates are applied at registration time. Use a fresh lookup
--- to avoid mutating the shared interaction registry. Legacy gates use test players.
+-- Zenith quest expansion gating (modules/zenith-public/lua/3-complete/quest_expansion_gating.lua).
+--
+-- Converted quest gates are applied at registration time. Most cases use a fresh lookup
+-- to avoid mutating the shared interaction registry, and give it the live registry's
+-- addContainer so that they fail if the gate stops reaching the live registry.
+-- Legacy gates use test players.
 describe('Zenith quest expansion gating', function()
     local function setExpansions(cop, toau, wotg)
         xi.test.world:setSetting('main.RESTRICT_CONTENT', 1)
         xi.test.world:setSetting('main.ENABLE_COP', cop)
         xi.test.world:setSetting('main.ENABLE_TOAU', toau)
         xi.test.world:setSetting('main.ENABLE_WOTG', wotg)
+    end
+
+    local function newLookup()
+        local lookup = InteractionLookup:new()
+        lookup.addContainer = InteractionGlobal.lookup.addContainer
+        return lookup
     end
 
     local function addQuest(lookup, logId, questId)
@@ -16,7 +26,7 @@ describe('Zenith quest expansion gating', function()
     end
 
     local function ayameLookup()
-        local lookup = InteractionLookup:new()
+        local lookup = newLookup()
         lookup:addContainer(require('scripts/quests/bastok/Out_of_the_Depths'))
         lookup:addContainer(require('scripts/quests/bastok/Trust_Bastok'))
         return lookup
@@ -35,6 +45,33 @@ describe('Zenith quest expansion gating', function()
         assert(not lookup.containers[Quest.getVarPrefix(xi.questLog.BASTOK, xi.quest.id.bastok.OUT_OF_THE_DEPTHS)])
     end)
 
+    describe('when a player talks to Ayame', function()
+        local liveLookup
+
+        before_each(function()
+            liveLookup = InteractionGlobal.lookup
+        end)
+
+        after_each(function()
+            InteractionGlobal.lookup = liveLookup
+        end)
+
+        it('offers her Trust instead of Out of the Depths until CoP opens', function()
+            local player = xi.test.world:spawnPlayer({ zone = xi.zone.METALWORKS })
+            player:setFame(xi.fameArea.BASTOK, 9999)
+            player:addQuest(xi.questLog.BASTOK, xi.quest.id.bastok.TRUST_BASTOK)
+            player:completeQuest(xi.questLog.BASTOK, xi.quest.id.bastok.TRUST_BASTOK)
+
+            setExpansions(0, 0, 0)
+            InteractionGlobal.lookup = ayameLookup()
+            player.entities:gotoAndTrigger('Ayame', { eventId = 985, finishOption = 0 })
+
+            setExpansions(1, 0, 0)
+            InteractionGlobal.lookup = ayameLookup()
+            player.entities:gotoAndTrigger('Ayame', { eventId = 859 })
+        end)
+    end)
+
     it('restores the CoP quest introduction and reminder when enabled', function()
         setExpansions(1, 0, 0)
         local lookup = ayameLookup()
@@ -47,7 +84,7 @@ describe('Zenith quest expansion gating', function()
 
     it('blocks only the intended quest tiers and preserves the two exceptions', function()
         setExpansions(0, 0, 0)
-        local lookup = InteractionLookup:new()
+        local lookup = newLookup()
         assert(not addQuest(lookup, xi.questLog.OTHER_AREAS, xi.quest.id.otherAreas.WAKING_THE_BEAST))
         assert(not addQuest(lookup, xi.questLog.SANDORIA, xi.quest.id.sandoria.TEA_WITH_A_TONBERRY))
         assert(addQuest(lookup, xi.questLog.SANDORIA, xi.quest.id.sandoria.SIGNED_IN_BLOOD))
@@ -60,27 +97,27 @@ describe('Zenith quest expansion gating', function()
 
     it('unlocks the corresponding quests independently with each expansion', function()
         setExpansions(1, 0, 0)
-        local lookup = InteractionLookup:new()
+        local lookup = newLookup()
         assert(addQuest(lookup, xi.questLog.JEUNO, xi.quest.id.jeuno.THE_GOBBIEBAG_PART_VI))
         assert(not addQuest(lookup, xi.questLog.JEUNO, xi.quest.id.jeuno.THE_ROAD_TO_AHT_URHGAN))
         assert(not addQuest(lookup, xi.questLog.JEUNO, xi.quest.id.jeuno.THE_GOBBIEBAG_PART_VII))
 
         setExpansions(1, 1, 0)
-        lookup = InteractionLookup:new()
+        lookup = newLookup()
         assert(addQuest(lookup, xi.questLog.JEUNO, xi.quest.id.jeuno.THE_ROAD_TO_AHT_URHGAN))
         assert(addQuest(lookup, xi.questLog.AHT_URHGAN, 0))
         assert(not addQuest(lookup, xi.questLog.CRYSTAL_WAR, 0))
         assert(not addQuest(lookup, xi.questLog.JEUNO, xi.quest.id.jeuno.THE_GOBBIEBAG_PART_VII))
 
         setExpansions(1, 1, 1)
-        lookup = InteractionLookup:new()
+        lookup = newLookup()
         assert(addQuest(lookup, xi.questLog.CRYSTAL_WAR, 0))
         assert(addQuest(lookup, xi.questLog.JEUNO, xi.quest.id.jeuno.THE_GOBBIEBAG_PART_X))
     end)
 
     it('gates hidden quests without gating unrelated hidden quests or missions', function()
         setExpansions(0, 0, 0)
-        local lookup = InteractionLookup:new()
+        local lookup = newLookup()
         for _, name in ipairs({ 'ChocoboWhistle', 'DncArtifact', 'mimeoStone' }) do
             local quest = HiddenQuest:new(name)
             quest.sections = {}
@@ -109,14 +146,14 @@ describe('Zenith quest expansion gating', function()
         player:addQuest(logId, questId)
         player:addItem(xi.item.CLEAN_SNAP_ROD)
 
-        local lookup = InteractionLookup:new()
+        local lookup = newLookup()
         lookup:addContainer(quest)
         assert(not lookup.containers[containerId])
         assert(player:getQuestStatus(logId, questId) == xi.questStatus.QUEST_ACCEPTED)
         assert(player:getItemCount(xi.item.CLEAN_SNAP_ROD) == 1)
 
         setExpansions(1, 0, 0)
-        lookup = InteractionLookup:new()
+        lookup = newLookup()
         lookup:addContainer(quest)
         assert(lookup.containers[containerId])
         assert(player:getQuestStatus(logId, questId) == xi.questStatus.QUEST_ACCEPTED)
@@ -160,7 +197,7 @@ describe('Zenith quest expansion gating', function()
     it('honours unrestricted mode', function()
         setExpansions(0, 0, 0)
         xi.test.world:setSetting('main.RESTRICT_CONTENT', 0)
-        local lookup = InteractionLookup:new()
+        local lookup = newLookup()
         assert(addQuest(lookup, xi.questLog.BASTOK, xi.quest.id.bastok.OUT_OF_THE_DEPTHS))
         assert(addQuest(lookup, xi.questLog.AHT_URHGAN, 0))
         assert(addQuest(lookup, xi.questLog.CRYSTAL_WAR, 0))

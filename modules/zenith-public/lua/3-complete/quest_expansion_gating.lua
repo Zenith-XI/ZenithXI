@@ -150,9 +150,13 @@ local hiddenExpansions =
 
 -- Match normal quest containers by quest id rather than area id alone, since
 -- missions also have an area id. Hidden quests use their stable container id.
--- This also covers containers re-registered by another module or an interaction
--- reload; it never reloads or mutates the underlying quest scripts.
-m:addOverride('InteractionLookup.addContainer', function(self, container, validZoneTable)
+-- Override the live registry itself: interaction_lookup.lua runs again after
+-- InteractionGlobal.lookup is created, so an override on InteractionLookup lands
+-- on a table that the live registry never reads.
+-- This also covers containers re-registered by another module; it never reloads
+-- or mutates the underlying quest scripts. "!reloadinteraction true" builds a new
+-- registry without this gate, so restart the map server after using it.
+m:addOverride('InteractionGlobal.lookup.addContainer', function(self, container, validZoneTable)
     local expansion = hiddenExpansions[container.id]
 
     if container.questId ~= nil then
