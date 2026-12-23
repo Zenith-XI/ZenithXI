@@ -1,5 +1,5 @@
 diff --git a/scripts/globals/garrison.lua b/scripts/globals/garrison.lua
-index 8ea8f98..be490a5 100644
+index 8ea8f9802f..76a93979b7 100644
 --- a/scripts/globals/garrison.lua
 +++ b/scripts/globals/garrison.lua
 @@ -333,40 +333,73 @@ end
@@ -69,12 +69,12 @@ index 8ea8f98..be490a5 100644
 +        if survivors >= tier.minSurvivors then
 +            for _ = 1, tier.scrolls do
 +                rewardPool:addItem(loot.scroll, nil)
-+            end
+             end
 +
 +            -- Independent, equally weighted rolls: duplicate equipment is allowed.
 +            for _ = 1, tier.equipment do
 +                rewardPool:addItem(loot.equipment[math.randomInt(1, #loot.equipment)], nil)
-             end
++            end
 +
 +            return
          end
@@ -100,7 +100,7 @@ index 8ea8f98..be490a5 100644
  -----------------------------------
  -- Garrison Progression handling.
  -----------------------------------
-@@ -574,13 +607,39 @@ xi.garrison.tick = function(npc)
+@@ -574,13 +607,43 @@ xi.garrison.tick = function(npc)
  
          [xi.garrison.state.GRANT_LOOT] = function()
              debugLog('State: Grant Loot')
@@ -113,10 +113,14 @@ index 8ea8f98..be490a5 100644
 -            xi.garrison.handleGilPayout(zoneData.levelCap, players)
 +            local survivors = #zoneData.npcs - zoneData.deadNPCCount
 +            if survivors <= 0 then
-+                return
-+            end
++                -- The last ally fell after the final kill. Same failure text as in the BATTLE state.
++                debugPrintToPlayers(players, 'Mission failed by death')
++                messagePlayers(npc, players, ID.text.GARRISON_BASE + 39)
  
 -            zoneData.state = xi.garrison.state.ENDED
++                return
++            end
++
 +            -- Only the original, still-restricted participants in this zone are eligible.
 +            -- Iterate the roster rather than the mapped players, which can have holes.
 +            local eligiblePlayers = {}
@@ -146,7 +150,7 @@ index 8ea8f98..be490a5 100644
  
          [xi.garrison.state.ENDED] = function()
 diff --git a/scripts/globals/garrison_data.lua b/scripts/globals/garrison_data.lua
-index 30d60e2..07ec5ef 100644
+index 30d60e271f..07ec5efc98 100644
 --- a/scripts/globals/garrison_data.lua
 +++ b/scripts/globals/garrison_data.lua
 @@ -160,73 +160,103 @@ xi.garrison.allyLooks =

@@ -52,9 +52,9 @@ describe('Zenith garrison outpost warps', function()
     end)
 
     -- Goes in from the side LSB calls: one tick of LSB's garrison state machine in GRANT_LOOT
-    -- (a won garrison) runs handleGilPayout and then moves to ENDED. This notices an override that
-    -- went dead (no warp), and an override that raises: the error escapes the tick, the garrison
-    -- could prevent the victory from being recorded.
+    -- (a won garrison) moves to ENDED and runs handleGilPayout. This notices an override that went
+    -- dead (no warp), and an override that raises: the error escapes the tick, so the players miss
+    -- the rewards that come after it (the QUFIMISLAND / TAVNAZIANARCH enum rename did that).
     it('grants the warp from a real garrison win and lets the garrison end', function()
         local zoneData = xi.garrison.zoneData[xi.zone.VALKURM_DUNES]
         local npc      = GetNPCByID(zones[xi.zone.VALKURM_DUNES].npc.OVERSEER_BASE)

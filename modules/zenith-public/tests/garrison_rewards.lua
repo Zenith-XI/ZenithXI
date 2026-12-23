@@ -3,10 +3,6 @@
 describe('Zenith garrison completion rewards', function()
     local zoneID = xi.zone.VALKURM_DUNES
 
-    local function spawnPlayer(zone)
-        return xi.test.world:spawnPlayer({ zone = zone, job = xi.job.WAR, level = 30 })
-    end
-
     local function runVictory(roster, survivors, dead)
         local zoneData = xi.garrison.zoneData[zoneID]
         local npc = GetNPCByID(zones[zoneID].npc.OVERSEER_BASE)
@@ -131,10 +127,11 @@ describe('Zenith garrison completion rewards', function()
     end)
 
     it('splits the gil total among eligible players with whole-gil rounding at every cap', function()
-        local participants = { spawnPlayer(zoneID), spawnPlayer(zoneID), spawnPlayer(zoneID) }
+        local participants = {}
         local entities = {}
-        for _, player in ipairs(participants) do
-            table.insert(entities, GetPlayerByID(player:getID()))
+        for i = 1, 3 do
+            participants[i] = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
+            entities[i] = GetPlayerByID(participants[i]:getID())
         end
 
         local gilRates = { [20] = 2000, [30] = 3000, [40] = 4000, [50] = 5000, [99] = 6000 }
@@ -158,12 +155,12 @@ describe('Zenith garrison completion rewards', function()
     end)
 
     it('uses the original roster and puts one reward set in the largest eligible pool', function()
-        local solo = spawnPlayer(zoneID)
-        local leader = spawnPlayer(zoneID)
-        local member = spawnPlayer(zoneID)
-        local late = spawnPlayer(zoneID)
-        local unrestricted = spawnPlayer(zoneID)
-        local offZone = spawnPlayer(xi.zone.WEST_RONFAURE)
+        local solo = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
+        local leader = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
+        local member = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
+        local late = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
+        local unrestricted = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
+        local offZone = xi.test.world:spawnPlayer({ zone = xi.zone.WEST_RONFAURE, job = xi.job.WAR, level = 30 })
 
         member:setPos(leader:getXPos(), leader:getYPos(), leader:getZPos())
         late:setPos(leader:getXPos(), leader:getYPos(), leader:getZPos())
@@ -222,12 +219,27 @@ describe('Zenith garrison completion rewards', function()
     end)
 
     it('grants no gil, loot or progression when all allies die or no eligible players remain', function()
-        local player = spawnPlayer(zoneID)
+        local player = xi.test.world:spawnPlayer({ zone = zoneID, job = xi.job.WAR, level = 30 })
         local entity = GetPlayerByID(player:getID())
         local initial = player:getGil()
 
         xi.garrison.addLevelCap(entity, 30)
+        player.packets:clear()
         runVictory({ player:getID() }, 0, 6)
+
+        local failureText = zones[zoneID].text.GARRISON_BASE + 39
+        local toldFailure = false
+        for _, packet in ipairs(player.packets:getIncoming()) do
+            if
+                packet.type == 0x036 and
+                packet.data[0x0A] + packet.data[0x0B] * 256 == failureText
+            then
+                toldFailure = true
+            end
+        end
+
+        assert(toldFailure, 'players were not told the garrison failed when no ally survived')
+
         entity:delStatusEffect(xi.effect.LEVEL_RESTRICTION)
         runVictory({ player:getID() }, 6, 0)
 
