@@ -36,9 +36,11 @@ describe('Zenith mob reposition template', function()
             local zoneScript = xi.zones.Bibiki_Bay and xi.zones.Bibiki_Bay.Zone
             assert(zoneScript and zoneScript.onInitialize, 'precondition: Bibiki_Bay Zone.lua never loaded (zone disabled in zone_settings?)')
 
-            -- past every respawn timer the culled spawns could still have pending (Locus mobs: 60s / 330s)
-            for _ = 1, 4 do
-                xi.test.world:skipTime(120)
+            -- Let the culled spawns fade, then run the respawn timers. xi_test respawns nothing without SPAWN
+            -- ticks: 16 are 480s, past every timer the culled spawns could have pending (Locus mobs: 60s / 330s).
+            xi.test.world:skipTime(120)
+            for _ = 1, 16 do
+                xi.test.world:tick(xi.tick.SPAWN)
             end
 
             local keptUp = 0
@@ -265,10 +267,12 @@ describe('Zenith mob reposition template', function()
             local zoneScript = xi.zones[case.zoneName] and xi.zones[case.zoneName].Zone
             assert(zoneScript and zoneScript.onInitialize, string.format('precondition: %s Zone.lua never loaded', case.zoneName))
 
-            -- The longest configured respawn among these families is 960s.
-            -- Advance 1200s in ticks, checking after the timers have elapsed.
-            for _ = 1, 10 do
-                xi.test.world:skipTime(120)
+            -- An idle mob can despawn at any time, for example to respawn inside the region it left, and xi_test
+            -- respawns nothing without SPAWN ticks. 40 of them are 1200s, past the longest respawn here (960s).
+            -- They run no mob AI, so nothing can despawn between them and the checks.
+            xi.test.world:skipTime(120)
+            for _ = 1, 40 do
+                xi.test.world:tick(xi.tick.SPAWN)
             end
 
             for _, family in ipairs(case.families) do
