@@ -112,13 +112,12 @@ end
 -----------------------------------
 -- Hook into garrison victory (handleGilPayout is called when garrison is won)
 -----------------------------------
-m:addOverride('xi.garrison.handleGilPayout', function(levelCap, players)
-    super(levelCap, players)
-
-    -- Validate players list
-    if players == nil or #players == 0 then
+m:addOverride('xi.garrison.handleGilPayout', function(levelCap, players, survivors)
+    if #players == 0 or survivors <= 0 then
         return
     end
+
+    super(levelCap, players, survivors)
 
     -- Get zone ID from first player (all players are in same zone)
     local zoneId = players[1]:getZoneID()
