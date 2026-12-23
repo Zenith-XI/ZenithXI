@@ -414,7 +414,8 @@ describe('Zenith trust overrides #trusts', function()
             player:disengage()
             mob:respawn()
 
-            for _ = 1, 24 do
+            -- Each skip also runs a 0.4 s tick: 23 skips are about 240 s, 25 are 260 s
+            for _ = 1, 23 do
                 xi.test.world:skipTime(10)
             end
 

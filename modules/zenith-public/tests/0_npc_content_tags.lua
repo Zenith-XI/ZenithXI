@@ -9,9 +9,11 @@
 -- overlays moved them to cop and soa first, and went back to LSB's tags on 2026-11-30.
 --
 -- A zone loads once per run, when a player first enters it, so each gate case turns its gates on
--- and then enters its zone for the first time. Module tests run before LSB's, no other module test
--- enters Selbina, Windurst Woods or Metalworks, and in each of those zones the gates turned off
--- hide only NPCs that no test uses. A precondition fails the case if its zone was loaded earlier.
+-- and then enters its zone for the first time. Test files run in name order, module tests before
+-- LSB's, and other module tests enter Windurst Woods too (chocobo_race_offer.lua,
+-- repeatable_quest_double_rewards.lua), so the 0_ in this file's name makes it run first. In each of
+-- those zones the gates turned off hide only NPCs that no test uses. A precondition fails the case if
+-- its zone was loaded earlier.
 --
 -- Without the overlays, the Selbina Explorer Moogle and Wetata are gated, and Nhobi Zalkia, Mystic
 -- Retriever and the Metalworks relic stay in view. The Guild Point and Crafter Point checks pass
