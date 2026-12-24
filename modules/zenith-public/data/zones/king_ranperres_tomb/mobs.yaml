@@ -3,9 +3,16 @@
 
 # Restore level-derived HP for Locus mobs with Zenith level overrides.
 
+# Ankou: up from 20:00 to 04:00 only (support ticket 462), with lua/3-complete/mobs/ankou_respawn.lua.
+
 templates:
   Ankou:
     content: none
+    attributes:
+      spawn:
+        window:
+          start: 20
+          end:    4
 
   Barbastelle:
     content: none
