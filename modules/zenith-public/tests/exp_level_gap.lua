@@ -1,7 +1,9 @@
 -- ZenithXI party level gap (modules/zenith-public/lua/3-complete/exp_level_gap.lua).
 --
--- Nobody gets EXP when a member near the mob is 10 or more levels above the lowest one.
--- Calls xi.experiencePoints.calculate the way charutils::DistributeExperiencePoints does.
+-- Nobody gets EXP, or credit for a Fields / Grounds of Valor page, when a member near the mob is 10
+-- or more levels above the lowest one. LSB grades a page kill against the highest member only.
+-- The EXP cases call xi.experiencePoints.calculate the way charutils::DistributeExperiencePoints does,
+-- the page cases kill a Damselfly (level 20-23) so its own onMobDeath asks for the credit.
 
 describe('Zenith EXP level gap', function()
     ---@type CClientEntityPair
@@ -75,5 +77,121 @@ describe('Zenith EXP level gap', function()
         high:setPos(pos.x + 150, pos.y, pos.z, 0)
 
         assert(expFor(low) > 0, 'a member out of range still blocked EXP')
+    end)
+end)
+
+describe('Zenith page credit level gap', function()
+    ---@type CClientEntityPair
+    local low
+    ---@type CClientEntityPair
+    local high
+    ---@type CTestEntity
+    local mob
+
+    local gapText = 'No Page of Valor credit: party levels are 10 or more apart.'
+
+    -- Valkurm Dunes page 3: regime 9, five Damselflies (target 1) and three Snippers
+    local function takePage(player)
+        player:setCharVar('[regime]type', xi.regime.type.FIELDS)
+        player:setCharVar('[regime]zone', xi.zone.VALKURM_DUNES)
+        player:setCharVar('[regime]id', 9)
+        player:setCharVar('[regime]needed1', 5)
+        player:setCharVar('[regime]needed2', 3)
+    end
+
+    local function party(lowLevel, highLevel)
+        low  = xi.test.world:spawnPlayer({ zone = xi.zone.VALKURM_DUNES, job = xi.job.WAR, level = lowLevel })
+        high = xi.test.world:spawnPlayer({ zone = xi.zone.VALKURM_DUNES, job = xi.job.WAR, level = highLevel })
+        mob  = low.entities:moveTo('Damselfly')
+        mob:respawn()
+        low.entities:moveTo(mob)
+
+        local pos = low:getPos()
+        high:setPos(pos.x, pos.y, pos.z, 0)
+
+        low.actions:inviteToParty(high)
+        high.actions:acceptPartyInvite()
+        xi.test.world:tick()
+        assert(low:getPartySize() == 2, 'precondition: the two players are not in a party')
+
+        low.packets:clear()
+        high.packets:clear()
+    end
+
+    local function credit(player)
+        return player:getCharVar('[regime]killed1')
+    end
+
+    -- How many times the server sent the gap text as a 0x017 chat line (printToPlayer)
+    local function gapLines(player)
+        local count = 0
+        for _, pkt in ipairs(player.packets:getIncoming()) do
+            if pkt.type == 0x017 then
+                local chars = {}
+                for i = 23, pkt.size - 1 do
+                    local byte = pkt.data[i]
+                    if byte == nil or byte == 0 then
+                        break
+                    end
+
+                    table.insert(chars, string.char(byte))
+                end
+
+                if table.concat(chars) == gapText then
+                    count = count + 1
+                end
+            end
+        end
+
+        return count
+    end
+
+    -- Control: passes with and without the module's page rule.
+    it('counts the kill for both members with a 9 level gap', function()
+        party(21, 30)
+        takePage(low)
+        takePage(high)
+
+        high:claimAndKillMob(mob)
+
+        assert(credit(low) == 1, string.format('the low member should have 1 kill, got %d', credit(low)))
+        assert(credit(high) == 1, string.format('the high member should have 1 kill, got %d', credit(high)))
+        assert(gapLines(low) == 0, 'the low member was told about a level gap that does not count')
+    end)
+
+    it('counts the kill for nobody with a 10 level gap, and says why once', function()
+        party(20, 30)
+        takePage(low)
+        takePage(high)
+
+        high:claimAndKillMob(mob)
+
+        assert(credit(low) == 0, string.format('the low member got page credit for a kill without EXP: %d', credit(low)))
+        assert(credit(high) == 0, string.format('the high member got page credit for a kill without EXP: %d', credit(high)))
+        assert(gapLines(low) == 1, string.format('the low member should be told why once, got %d lines', gapLines(low)))
+        assert(gapLines(high) == 1, string.format('the high member should be told why once, got %d lines', gapLines(high)))
+    end)
+
+    it('tells only the member who has the page', function()
+        party(15, 30)
+        takePage(low)
+
+        high:claimAndKillMob(mob)
+
+        assert(credit(low) == 0, string.format('the low member got page credit for a kill without EXP: %d', credit(low)))
+        assert(gapLines(low) == 1, string.format('the member with the page should be told why once, got %d lines', gapLines(low)))
+        assert(gapLines(high) == 0, 'a member without the page got the message')
+    end)
+
+    -- Control: passes with and without the module's page rule.
+    it('ignores a member far from the mob', function()
+        party(15, 30)
+        takePage(low)
+        local pos = low:getPos()
+        high:setPos(pos.x + 150, pos.y, pos.z, 0)
+
+        low:claimAndKillMob(mob)
+
+        assert(credit(low) == 1, string.format('a member out of range blocked page credit, got %d kills', credit(low)))
     end)
 end)
