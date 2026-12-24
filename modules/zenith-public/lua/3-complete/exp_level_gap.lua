@@ -1,5 +1,5 @@
 -----------------------------------
--- No EXP for a party with a 10+ level gap
+-- No EXP or Page of Valor credit for a party with a 10+ level gap
 -- Restores the old main.lua setting lost in the LSB EXP rewrite (LandSandBoat/server#10865):
 -- if any member counted for the kill is 10 or more levels above the lowest one, nobody gets EXP.
 --
@@ -7,6 +7,9 @@
 -- mob's zone within 100 yalms of it, at their EXP level (synced level unless the level
 -- restriction grants EXP at true level). A level sync brings everyone to the same level, so a
 -- synced party is never affected.
+--
+-- Fields / Grounds of Valor only credit a mob that gives EXP, but base grades the mob against the
+-- highest member alone and does not see the gap, so the same rule is applied to the page here.
 -----------------------------------
 local m = Module:new('c_expLevelGap')
 
@@ -50,6 +53,20 @@ m:addOverride('xi.experiencePoints.calculate', function(member, mob, data)
     end
 
     return super(member, mob, data)
+end)
+
+m:addOverride('xi.regime.checkRegime', function(player, mob, regimeId, index, regimeType)
+    -- player is nil when no player killed the mob
+    if
+        player and
+        player:getCharVar('[regime]id') == regimeId and
+        hasLevelGap(player, mob)
+    then
+        player:printToPlayer('No Page of Valor credit: party levels are 10 or more apart.', xi.msg.channel.SYSTEM_3)
+        return
+    end
+
+    super(player, mob, regimeId, index, regimeType)
 end)
 
 return m
