@@ -31,3 +31,9 @@ npcs:
     content: rotz
   17723650: # Rendezvous Point
     content: cop
+
+  17723848: # Ephemeral_Moogle_Wood
+    content: none
+
+  17723849: # Ephemeral_Moogle_Smith
+    content: none

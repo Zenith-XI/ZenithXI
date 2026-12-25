@@ -16,3 +16,6 @@ npcs:
     content: rotz
   17752323: # Rendezvous Point
     content: cop
+
+  17752574: # Ephemeral_Moogle_Cook
+    content: none
