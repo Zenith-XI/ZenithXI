@@ -70,7 +70,6 @@ local config =
                 { 150, xi.item.CLUMP_OF_MOKO_GRASS             },
                 {  10, xi.item.BAG_OF_VEGETABLE_SEEDS          },
                 { 150, xi.item.BALL_OF_SARUTA_COTTON           },
-                {  50, xi.item.SKULL_LOCUST                    },
                 {  50, xi.item.WIJNRUIT                        },
                 {  50, xi.item.CLUMP_OF_WINDURSTIAN_TEA_LEAVES },
                 {  10, xi.item.CLUMP_OF_SHEEP_WOOL             },
@@ -81,6 +80,7 @@ local config =
             },
             additionalDropsCOP =
             {
+                {  50, xi.item.SKULL_LOCUST                    },
                 { 100, xi.item.CLUMP_OF_RED_MOKO_GRASS         },
             },
             -- WOTG: Dyer's Woad (added Sep 2008) gated behind ENABLE_WOTG
@@ -104,7 +104,6 @@ local config =
                 { 100, xi.item.CLUMP_OF_MOKO_GRASS             },
                 {  10, xi.item.BAG_OF_VEGETABLE_SEEDS          },
                 { 150, xi.item.BALL_OF_SARUTA_COTTON           },
-                {  50, xi.item.KING_LOCUST                     },
                 {  50, xi.item.WIJNRUIT                        },
                 {  50, xi.item.CLUMP_OF_WINDURSTIAN_TEA_LEAVES },
                 {  50, xi.item.BEEHIVE_CHIP                    },
@@ -116,6 +115,7 @@ local config =
             },
             additionalDropsCOP =
             {
+                {  50, xi.item.KING_LOCUST                     },
                 { 150, xi.item.CLUMP_OF_RED_MOKO_GRASS         },
             },
             -- WOTG: Dyer's Woad (added Sep 2008)
@@ -304,18 +304,20 @@ local config =
                 { 150, xi.item.SEASHELL               },
                 { 100, xi.item.CRAB_SHELL             },
                 { 150, xi.item.HANDFUL_OF_FISH_SCALES },
+                {  50, xi.item.HANDFUL_OF_FISH_SCALES }, -- TODO remove with COP. This is a weight PH.
                 {  50, xi.item.LUGWORM                },
                 { 100, xi.item.SHELL_BUG              },
                 {  10, xi.item.CORAL_FRAGMENT         },
                 {  50, xi.item.TURTLE_SHELL           },
-                {  50, xi.item.HELMET_MOLE            },
                 {  10, xi.item.BEETLE_JAW             },
                 {  50, xi.item.SHALL_SHELL            },
                 { 100, xi.item.VIAL_OF_SLIME_OIL      },
+                {  10, xi.item.VIAL_OF_SLIME_OIL      }, -- TODO remove with COP. This is a weight PH.
                 {  10, xi.item.VIAL_OF_BEASTMAN_BLOOD },
             },
             additionalDropsCOP =
             {
+                { 100, xi.item.HELMET_MOLE            },
                 {  10, xi.item.URAGNITE_SHELL         },
             },
         },
@@ -447,6 +449,9 @@ local config =
                 {  50, xi.item.ROSEWOOD_LOG           },
                 {  10, xi.item.KITRON                 },
                 {  50, xi.item.STICK_OF_CINNAMON      },
+            },
+            additionalDropsCOP =
+            {
                 {  10, xi.item.STICK_OF_VANILLA       },
             },
             -- Abyssea-era logging items gated behind ENABLE_ABYSSEA
@@ -679,13 +684,19 @@ local config =
             {
                 { 150, xi.item.CHUNK_OF_IRON_ORE      },
                 { 150, xi.item.PEBBLE                 },
+                {  50, xi.item.PEBBLE                 }, -- TODO remove with COP. This is a weight PH.
                 { 240, xi.item.CHUNK_OF_COPPER_ORE    },
+                {  10, xi.item.CHUNK_OF_COPPER_ORE    }, -- TODO remove with COP. This is a weight PH.
                 { 100, xi.item.CHUNK_OF_ZINC_ORE      },
                 { 100, xi.item.CHUNK_OF_TIN_ORE       },
-                { 150, xi.item.SNAPPING_MOLE          },
+                {  50, xi.item.CHUNK_OF_TIN_ORE       }, -- TODO remove with COP. This is a weight PH.
                 {  10, xi.item.CHUNK_OF_SILVER_ORE    },
                 {   5, xi.item.CHUNK_OF_DARKSTEEL_ORE },
                 {   5, xi.item.CHUNK_OF_GOLD_ORE      },
+            },
+            additionalDropsCOP =
+            {
+                { 150, xi.item.SNAPPING_MOLE          },
             },
         },
 
@@ -702,12 +713,15 @@ local config =
                 { 150, xi.item.HANDFUL_OF_IRON_SAND    },
                 {  10, xi.item.CHUNK_OF_ADAMAN_ORE     },
                 {  10, xi.item.CHUNK_OF_DARKSTEEL_ORE  },
-                {  50, xi.item.CHUNK_OF_ORPIMENT       },
                 {   5, xi.item.CHUNK_OF_ORICHALCUM_ORE },
                 {  10, xi.item.RED_ROCK                },
                 { 100, xi.item.CHUNK_OF_SILVER_ORE     },
                 {  10, xi.item.CHUNK_OF_GOLD_ORE       },
                 {  10, xi.item.DEMON_HORN              },
+            },
+            additionalDropsCOP =
+            {
+                {  50, xi.item.CHUNK_OF_ORPIMENT       },
             },
         },
 
