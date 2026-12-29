@@ -87,6 +87,32 @@ local npcOverrides =
                 { xi.item.ETHER,               1775, 1 }, -- *
             },
         },
+        ['Neigepance'] =
+        {
+            nationShop = xi.nation.BASTOK,
+            shopDialog = 'NEIGEPANCE_SHOP_DIALOG',
+            stock =
+            {
+                { xi.item.BUNCH_OF_GYSAHL_GREENS,      68, 3 },
+                { xi.item.CHOCOBO_FEATHER,              8, 3 },
+                { xi.item.DART,                        10, 1 },
+                { xi.item.BLACK_CHOCOBO_FEATHER,     1239, 1 },
+                { xi.item.PET_FOOD_ALPHA_BISCUIT,      12, 3 },
+                { xi.item.PET_FOOD_BETA_BISCUIT,       90, 3 },
+            },
+            stockROTZafter = xi.item.PET_FOOD_BETA_BISCUIT,
+            stockROTZ =
+            {
+                { xi.item.JUG_OF_CARROT_BROTH,         90, 3 }, -- *Era
+                { xi.item.JUG_OF_BUG_BROTH,           756, 3 }, -- *Era
+                { xi.item.JUG_OF_HERBAL_BROTH,        138, 3 }, -- *Era
+                { xi.item.JUG_OF_CARRION_BROTH,       756, 3 }, -- *Era
+            },
+            stock75 =
+            {
+                { xi.item.SCROLL_OF_CHOCOBO_MAZURKA, 55200, 3 },
+            },
+        },
         ['Sororo'] =
         {
             nationShop = xi.nation.BASTOK,
@@ -310,11 +336,15 @@ local npcOverrides =
                 { xi.item.BLACK_CHOCOBO_FEATHER,       1250, 1 },
                 { xi.item.PET_FOOD_ALPHA_BISCUIT,        12, 3 },
                 { xi.item.PET_FOOD_BETA_BISCUIT,         90, 3 },
+                { xi.item.LA_THEINE_MILLET,            2205, 3 },
+            },
+            stockROTZafter = xi.item.PET_FOOD_BETA_BISCUIT,
+            stockROTZ =
+            {
                 { xi.item.JUG_OF_CARROT_BROTH,           90, 3 }, -- *Era
                 { xi.item.JUG_OF_BUG_BROTH,             756, 3 }, -- *Era
                 { xi.item.JUG_OF_HERBAL_BROTH,          138, 3 }, -- *Era
                 { xi.item.JUG_OF_CARRION_BROTH,         756, 3 }, -- *Era
-                { xi.item.LA_THEINE_MILLET,            2205, 3 },
             },
             stock75 =
             {
@@ -485,6 +515,10 @@ local npcOverrides =
                 { xi.item.BLACK_CHOCOBO_FEATHER,      1250, 1 },
                 { xi.item.PET_FOOD_ALPHA_BISCUIT,       12, 3 },
                 { xi.item.PET_FOOD_BETA_BISCUIT,        89, 3 },
+            },
+            stockROTZafter = xi.item.PET_FOOD_BETA_BISCUIT,
+            stockROTZ =
+            {
                 { xi.item.JUG_OF_CARROT_BROTH,          90, 3 }, -- *Era
                 { xi.item.JUG_OF_BUG_BROTH,            756, 3 }, -- *Era
                 { xi.item.JUG_OF_HERBAL_BROTH,         138, 3 }, -- *Era
@@ -1012,7 +1046,6 @@ local npcOverrides =
                 { xi.item.PEELED_CRAYFISH,              71 },
                 { xi.item.BALL_OF_INSECT_PASTE,         40 },
                 { xi.item.JUG_OF_FISH_BROTH,           179 }, -- *Era
-                { xi.item.JUG_OF_WORMY_BROTH,          200 }, -- *
                 { xi.item.JUG_OF_SEEDBED_SOIL,         998 }, -- *
                 { xi.item.HATCHET,                     500 },
                 { xi.item.SCROLL_OF_ARMYS_PAEON_III,  3600 },
@@ -1021,6 +1054,11 @@ local npcOverrides =
             stockWOTG =
             {
                 { xi.item.SCROLL_OF_MONOMI_ICHI,      9590 },
+            },
+            stockABYSSEAafter = xi.item.JUG_OF_FISH_BROTH,
+            stockABYSSEA =
+            {
+                { xi.item.JUG_OF_WORMY_BROTH, 200 }, -- *
             },
         },
         ['Mamerie'] =
@@ -2011,8 +2049,11 @@ m:addOverride('xi.zones.RuLude_Gardens.npcs.Macchi_Gazlitah.onTrigger', function
     {
         { xi.item.JUG_OF_ULEGUERAND_MILK, macchiMilkPrice[level] },
         { xi.item.WEDGE_OF_CHALAIMBILLE,  macchiCheesePrice[level] },
-        { xi.item.JUG_OF_WORMY_BROTH,     100 },
     }
+
+    if xi.settings.main.ENABLE_ABYSSEA == 1 then
+        table.insert(stock, { xi.item.JUG_OF_WORMY_BROTH, 100 })
+    end
 
     for stockLevel = 2, level do
         for _, entry in ipairs(macchiExtraStock[stockLevel]) do
