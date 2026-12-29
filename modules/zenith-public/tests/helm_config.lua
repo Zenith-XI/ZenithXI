@@ -3,7 +3,7 @@
 -- At server start the module rewrites xi.helm.dataTable per zone: break rate, the whole drop table,
 -- and drops gated on ENABLE_<EXPANSION>. Base xi.helm.onTrade keeps running and reads those values.
 --
--- Zeruhn Mines mining: LSB breakRate 38.32 and no Gold Ore; module breakRate 45, Copper Ore 240 and
+-- Zeruhn Mines mining: LSB breakRate 38.32 and no Gold Ore; module breakRate 45, Copper Ore 250 and
 --   Gold Ore 5. obtainRate (89.88) is not configured, so it stays LSB's.
 -- West Sarutabaruta harvesting: LSB breakRate 6.05, Fresh Mugwort 110; module breakRate 10 and
 --   Mugwort 10 from additionalDropsROTZ (ENABLE_ROTZ is 1 in the test settings).
@@ -43,7 +43,7 @@ describe('Zenith HELM config', function()
         local drops = zoneData(xi.helmType.MINING, xi.zone.ZERUHN_MINES).drops
 
         assert(weightOf(drops, xi.item.CHUNK_OF_GOLD_ORE) == 5, string.format('expected Gold Ore at 5, got %d', weightOf(drops, xi.item.CHUNK_OF_GOLD_ORE)))
-        assert(weightOf(drops, xi.item.CHUNK_OF_COPPER_ORE) == 240, string.format('expected Copper Ore at 240, got %d', weightOf(drops, xi.item.CHUNK_OF_COPPER_ORE)))
+        assert(weightOf(drops, xi.item.CHUNK_OF_COPPER_ORE) == 250, string.format('expected Copper Ore at 250, got %d', weightOf(drops, xi.item.CHUNK_OF_COPPER_ORE)))
     end)
 
     -- Control: passes with or without the module. Zeruhn sets no 'rate', so the retail value stays.
