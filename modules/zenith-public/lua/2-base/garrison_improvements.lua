@@ -2,6 +2,31 @@
 
 local m = Module:new('b_garrison_improvements')
 
+-- Set regular Garrison enemies before the upstream confrontation effect and EXP suppression.
+-- Bosses and allied NPCs retain their own levels.
+m:addOverride('xi.garrison.addLevelCap', function(entity, definedCap)
+    if entity:getObjType() == xi.objType.MOB then
+        local zone = entity:getZone()
+        local zoneData = xi.garrison.zoneData[zone:getID()]
+        if zoneData then
+            for _, boss in ipairs(zone:queryEntitiesByName(zoneData.mobBoss)) do
+                if boss:getObjType() == xi.objType.MOB then
+                    local bossID = boss:getID()
+                    local mobID = entity:getID()
+                    if mobID >= bossID - 8 and mobID < bossID then
+                        local cap = definedCap == 99 and xi.settings.main.MAX_LEVEL or definedCap
+                        entity:setMobLevel(math.randomInt(cap + 3, cap + 5))
+                    end
+
+                    break
+                end
+            end
+        end
+    end
+
+    super(entity, definedCap)
+end)
+
 -- Override the gil payout function to also grant outpost warps
 m:addOverride('xi.garrison.handleGilPayout', function(levelCap, players, survivors)
     if #players == 0 or survivors <= 0 then

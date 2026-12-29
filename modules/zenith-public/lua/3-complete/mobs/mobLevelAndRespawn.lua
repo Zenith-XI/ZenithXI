@@ -40,6 +40,7 @@
 -- Public module for ZenithXI
 -----------------------------------
 require('modules/module_utils')
+require('scripts/globals/garrison_data')
 
 local m = Module:new('c-m_mob_lvl_respawn')
 
@@ -1911,8 +1912,23 @@ local mobOverrides =
 
 -- Applied once per zone, after every mob in it has been created and initialised.
 local function applyZoneMobOverrides(zone, entries)
+    -- Garrison uses the eight reserved enemies immediately preceding its boss.
+    -- Resolve the IDs from the current zone, not from names shared by roaming mobs.
+    local garrisonData = xi.garrison.zoneData[zone:getID()]
+    local bossID = nil
+    if garrisonData then
+        for _, entity in ipairs(zone:queryEntitiesByName(garrisonData.mobBoss)) do
+            if entity:getObjType() == xi.objType.MOB then
+                bossID = entity:getID()
+                break
+            end
+        end
+    end
+
     for _, mob in ipairs(zone:getMobs()) do
-        local entry = entries[mob:getName()]
+        local mobID = mob:getID()
+        local isGarrisonMob = bossID ~= nil and mobID >= bossID - 8 and mobID <= bossID
+        local entry = not isGarrisonMob and entries[mob:getName()]
 
         if entry then
             if entry.lvl then
