@@ -31,6 +31,25 @@ describe('Zenith garrison outpost warps', function()
         assert(not player:hasTeleport(player:getNation(), zulkheimBit()), 'precondition: no Zulkheim outpost warp yet')
     end)
 
+    it('sets regular Garrison enemies to three to five levels above the cap', function()
+        local zone = GetPlayerByID(player:getID()):getZone()
+        local zoneData = xi.garrison.zoneData[xi.zone.VALKURM_DUNES]
+        local boss = zone:queryEntitiesByName(zoneData.mobBoss)[1]
+        local mobID = boss:getID() - 8
+        local eventData = { levelCap = zoneData.levelCap, mobs = {}, deadMobCount = 0, despawnedMobCount = 0 }
+        local mob = xi.garrison.spawnMob(mobID, eventData)
+        assert(mob ~= nil, 'Garrison enemy failed to spawn')
+        local level = mob:getMainLvl()
+        local confrontation = mob:getConfrontationEffect()
+        local expBonus = mob:getMobMod(xi.mobMod.EXP_BONUS)
+        mob:removeListener('GARRISON_MOB_DEATH')
+        mob:removeListener('GARRISON_MOB_DESPAWN')
+        DespawnMob(mobID, zone)
+        assert(level >= 33 and level <= 35, 'Garrison enemy must be level 33-35')
+        assert(confrontation == 30, 'Garrison confrontation was lost')
+        assert(expBonus == -100, 'Garrison EXP suppression was lost')
+    end)
+
     it('grants the outpost warp for the garrison zone\'s region', function()
         payout({ player })
 
@@ -56,6 +75,7 @@ describe('Zenith garrison outpost warps', function()
     -- dead (no warp), and an override that raises: the error escapes the tick, so the players miss
     -- the rewards that come after it (the QUFIMISLAND / TAVNAZIANARCH enum rename did that).
     it('grants the warp from a real garrison win and lets the garrison end', function()
+        assert(xi.garrison.rewardTiers ~= nil, 'precondition: apply 137-GarrisonRewards.patch before running Garrison tests')
         local zoneData = xi.garrison.zoneData[xi.zone.VALKURM_DUNES]
         local npc      = GetNPCByID(zones[xi.zone.VALKURM_DUNES].npc.OVERSEER_BASE)
         assert(zoneData ~= nil, 'precondition: LSB has no garrison data for Valkurm Dunes')

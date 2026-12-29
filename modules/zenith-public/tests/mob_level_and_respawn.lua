@@ -49,7 +49,7 @@ describe('Zenith mob level and respawn', function()
 
             local target = nil
             for _, mob in ipairs(player:getZone():queryEntitiesByName(case.name)) do
-                if mob:isSpawned() then
+                if mob:getObjType() == xi.objType.MOB and mob:isSpawned() then
                     target = mob
                     break
                 end
