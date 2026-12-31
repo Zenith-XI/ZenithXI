@@ -1,0 +1,56 @@
+Zenith: Tie fishing and chocobo digging skill gains to map.CRAFT_COMMON_CAP.
+Keep existing guild and digging rank progression and leave existing skill levels unchanged.
+Fishing and digging do not use crafting specialization points.
+---
+diff --git a/scripts/globals/hobbies/chocobo_digging/logic.lua b/scripts/globals/hobbies/chocobo_digging/logic.lua
+index 305b840..3aff1bb 100644
+--- a/scripts/globals/hobbies/chocobo_digging/logic.lua
++++ b/scripts/globals/hobbies/chocobo_digging/logic.lua
+@@ -216,7 +216,7 @@ end
+ 
+ local function calculateSkillUp(player, text)
+     local skillRank = player:getSkillRank(xi.skill.DIG)
+-    local maxSkill  = utils.clamp((skillRank + 1) * 100, 0, 1000)
++    local maxSkill  = math.min((skillRank + 1) * 100, 1000, xi.settings.map.CRAFT_COMMON_CAP)
+     local realSkill = player:getCharSkillLevel(xi.skill.DIG)
+     local increment = 1
+ 
+@@ -369,7 +369,7 @@ end
+ -- Guess: the knowledge message is one more skill-up roll.
+ local function rollExtraSkillUp(player, text)
+     if
+-        player:getCharSkillLevel(xi.skill.DIG) < 1000 and
++        player:getCharSkillLevel(xi.skill.DIG) < math.min(1000, xi.settings.map.CRAFT_COMMON_CAP) and
+         math.randomInt(1, 100) <= player:getMod(xi.mod.DIG_SKILL_UP)
+     then
+         -- Your chocobo appears to have gained valuable knowledge from this discovery.
+diff --git a/src/map/utils/fishingutils.cpp b/src/map/utils/fishingutils.cpp
+index 7bd796d..6b5449d 100644
+--- a/src/map/utils/fishingutils.cpp
++++ b/src/map/utils/fishingutils.cpp
+@@ -1971,6 +1971,13 @@ void FishingSkillup(CCharEntity* PChar, uint8 catchLevel, uint8 successType)
+     int          maxSkillAmount  = 1;
+     CItemWeapon* Rod             = dynamic_cast<CItemWeapon*>(PChar->getEquip(SLOT_RANGED));
+ 
++    // Zenith: fishing follows the progression crafting cap, independently of specialization points.
++    const uint16 skillUpCap = std::min(maxSkill, settings::get<uint16>("map.CRAFT_COMMON_CAP"));
++    if (charSkill >= skillUpCap)
++    {
++        return;
++    }
++
+     if (catchLevel > charSkillLevel)
+     {
+         levelDifference = catchLevel - charSkillLevel;
+@@ -2031,9 +2038,9 @@ void FishingSkillup(CCharEntity* PChar, uint8 catchLevel, uint8 successType)
+             skillAmount = xirand::GetRandomNumber(1, maxSkillAmount);
+         }
+ 
+-        if ((skillAmount + charSkill) > maxSkill)
++        if ((skillAmount + charSkill) > skillUpCap)
+         {
+-            skillAmount = maxSkill - charSkill;
++            skillAmount = skillUpCap - charSkill;
+         }
+ 
+         if (skillAmount > 0)
