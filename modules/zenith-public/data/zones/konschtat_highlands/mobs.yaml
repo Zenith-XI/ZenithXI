@@ -7,3 +7,7 @@ templates:
 
   Highlander_Lizard:
     content: none
+
+# TODO Rennable with level 50 cap
+  Steelfleece_Baldarich:
+    content: rotz

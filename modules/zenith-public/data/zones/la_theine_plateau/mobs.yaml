@@ -4,3 +4,7 @@
 templates:
   Slumbering_Samwell:
     content: none
+
+# TODO Rennable with level 50 cap
+  Bloodtear_Baldurf:
+    content: rotz
