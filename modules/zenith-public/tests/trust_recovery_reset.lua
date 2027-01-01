@@ -3,8 +3,8 @@
 -- Out of combat a Trust recovers 5% HP and MP per tick, first after 15 s and then at 10, 10 and 3 s
 -- intervals (CTrustController::DoRoamTick). LSB never resets the tick counter between fights, so a
 -- Trust that once reached the 3 s interval keeps it for as long as it is summoned (ZENITHDEV-294).
--- The patch restarts the cycle on every combat tick, which covers the Trust's own disengage when the
--- target dies as well as the master disengaging.
+-- The patch restarts the cycle on every combat tick and while the master has enmity.
+-- Disengaging must not allow a Trust to recover while the encounter is still active.
 -- Kupipi's MP is the gauge: it is set to 0 before each fight so she casts nothing, and every rise
 -- is one recovery tick. Times come from the simulated steady clock.
 
@@ -31,6 +31,7 @@ describe('Zenith Trust recovery reset', function()
         player:setCharVar('TrustEngageType', 0)
         mob:setAutoAttackEnabled(true)
         mob:setMobAbilityEnabled(true)
+        mob:delStatusEffect(xi.effect.PETRIFICATION)
         mob:respawn()
     end)
 
@@ -60,6 +61,8 @@ describe('Zenith Trust recovery reset', function()
         assert(trust, 'precondition: Kupipi did not spawn')
         assert(trust:getBaseMP() >= 100, string.format('precondition: Kupipi has only %d base MP', trust:getBaseMP()))
         xi.test.world:skipTime(1)
+        trust:setMod(xi.mod.REGEN, 0)
+        trust:setMod(xi.mod.REFRESH, 0)
 
         return trust
     end
@@ -152,11 +155,34 @@ describe('Zenith Trust recovery reset', function()
         end
     end)
 
-    it('starts a new recovery cycle when the master disengages', function()
+    -- Keep enmity without incoming attacks. This isolates passive recovery from LastAttacked.
+    local function holdMasterEnmity()
+        mob:addStatusEffect(xi.effect.PETRIFICATION, { power = 1, duration = 600, origin = mob })
+        mob:addEnmity(player, 100, 100)
+        assert(player:hasEnmity(), 'precondition: the master has no enmity')
+    end
+
+    local function assertNoRecovery(trust)
+        trust:setHP(1)
+        trust:setMP(0)
+
+        -- Longer than the entire recovery ramp, including its fast phase.
+        for _ = 1, 60 do
+            xi.test.world:skipTime(1)
+            assert(player:hasEnmity(), 'precondition: the master lost enmity')
+            assert(not player:isEngaged(), 'precondition: the master is engaged')
+            assert(not trust:isEngaged(), 'precondition: Kupipi is engaged')
+            assert(trust:getHP() == 1, 'Kupipi recovered HP while her master had enmity')
+            assert(trust:getMP() == 0, 'Kupipi recovered MP while her master had enmity')
+        end
+    end
+
+    it('does not recover after disengaging while the master has enmity', function()
         local trust = summonKupipi()
 
         reachShortInterval(trust)
         startFight(trust)
+        holdMasterEnmity()
 
         player:disengage()
         for _ = 1, 5 do
@@ -166,10 +192,26 @@ describe('Zenith Trust recovery reset', function()
             end
         end
 
-        assert(not player:isEngaged(), 'precondition: the player is still engaged after disengaging')
-        assert(not trust:isEngaged(), 'precondition: Kupipi stayed engaged 5 s after her master disengaged')
-        local combatEnd = xi.test.world:getSteadyTime()
+        assertNoRecovery(trust)
 
-        assertFreshCycle(trust, combatEnd, 'master disengage')
+        mob:despawn()
+        local combatEnd = xi.test.world:getSteadyTime()
+        assert(not player:hasEnmity(), 'precondition: the master still has enmity after despawn')
+        assertFreshCycle(trust, combatEnd, 'master lost enmity')
+        assert(trust:getHP() > 1, 'Kupipi did not resume HP recovery')
+    end)
+
+    it('does not recover when the master gains enmity without engaging', function()
+        local trust = summonKupipi()
+
+        reachShortInterval(trust)
+        holdMasterEnmity()
+        assertNoRecovery(trust)
+
+        mob:despawn()
+        local combatEnd = xi.test.world:getSteadyTime()
+        assert(not player:hasEnmity(), 'precondition: the master still has enmity after despawn')
+        assertFreshCycle(trust, combatEnd, 'master lost enmity without engaging')
+        assert(trust:getHP() > 1, 'Kupipi did not resume HP recovery')
     end)
 end)
