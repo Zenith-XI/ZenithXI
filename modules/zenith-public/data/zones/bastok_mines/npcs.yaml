@@ -26,3 +26,6 @@ npcs:
     content: toau
   17735858: # Gate: Chocobo Circuit
     content: toau
+
+  17736061: # Ephemeral_Moogle_Alchemy
+    content: none
